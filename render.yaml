@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: ipl-auction-arena
+    runtime: node
+    plan: free            # free tier sleeps when idle and loses saved rooms on redeploy; use a paid plan + disk to keep them
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: 22

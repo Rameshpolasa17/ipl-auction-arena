@@ -1,0 +1,70 @@
+{
+  "id": "dream5",
+  "name": "Dream Five - 5 players each, best of the best (unofficial game mode)",
+  "playersFile": "ipl-allstars.json",
+  "playersVerified": false,
+  "unofficial": true,
+  "verification": {
+    "rulesVerified": "unofficial",
+    "notes": "Fun quick-play mode for friends: same ₹125 Cr purse as the IPL preset but only 5 players per squad (max 3 overseas) from the 80 highest-rated players in the pool, so every purchase is a star. Not an IPL rule set. Squads are ranked on a live leaderboard by squad strength and balance (game ratings, not official)."
+  },
+  "rules": {
+    "currency": "INR",
+    "unit": "lakh",
+    "purse": 12500,
+    "minSquad": 5,
+    "maxSquad": 5,
+    "maxOverseas": 3,
+    "maxOverseasXI": 3,
+    "minBase": 100,
+    "basePrices": [
+      30,
+      40,
+      50,
+      75,
+      100,
+      125,
+      150,
+      200
+    ],
+    "incrementBrackets": [
+      {
+        "below": 100,
+        "step": 5
+      },
+      {
+        "below": 200,
+        "step": 10
+      },
+      {
+        "below": 500,
+        "step": 20
+      },
+      {
+        "below": 100000,
+        "step": 25
+      }
+    ],
+    "retention": {
+      "enabled": false,
+      "note": "Not simulated."
+    },
+    "rtm": {
+      "enabled": false,
+      "note": "Not implemented."
+    },
+    "acceleratedRound": true,
+    "acceleratedNote": "Unsold stars are re-offered once; teams still short of five take them near base."
+  },
+  "settings": {
+    "mode": "friends_vs_ai",
+    "poolSize": 80,
+    "poolBest": true,
+    "bidSeconds": 30,
+    "resetSeconds": 20,
+    "goingSeconds": 3.5,
+    "aiSpeed": 1,
+    "soldSeconds": 6,
+    "introSeconds": 6
+  }
+}

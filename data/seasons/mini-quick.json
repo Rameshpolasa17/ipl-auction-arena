@@ -1,0 +1,59 @@
+{
+  "id": "mini-quick",
+  "name": "Quick Mini Auction (unofficial game preset, BCCI 2026 list)",
+  "playersFile": "ipl-allstars.json",
+  "playersVerified": false,
+  "unofficial": true,
+  "verification": {
+    "rulesVerified": "unofficial",
+    "notes": "Unofficial, shortened game preset (₹60 Cr, squads 8-14) using the BCCI 2026 list. Not an IPL rule set."
+  },
+  "rules": {
+    "currency": "INR",
+    "unit": "lakh",
+    "purse": 6000,
+    "minSquad": 8,
+    "maxSquad": 14,
+    "maxOverseas": 5,
+    "maxOverseasXI": 4,
+    "minBase": 30,
+    "basePrices": [
+      30,
+      40,
+      50,
+      75,
+      100,
+      125,
+      150,
+      200
+    ],
+    "incrementBrackets": [
+      {
+        "below": 100,
+        "step": 5
+      },
+      {
+        "below": 200,
+        "step": 10
+      },
+      {
+        "below": 500,
+        "step": 20
+      },
+      {
+        "below": 100000,
+        "step": 25
+      }
+    ],
+    "retention": {
+      "enabled": false,
+      "note": "Not simulated."
+    },
+    "rtm": {
+      "enabled": false,
+      "note": "Not implemented."
+    },
+    "acceleratedRound": true,
+    "acceleratedNote": "Unsold players re-offered once at base price."
+  }
+}

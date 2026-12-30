@@ -1,0 +1,17 @@
+{
+  "name": "ipl-auction-arena",
+  "version": "1.0.0",
+  "description": "Real-time multiplayer IPL auction simulator (server-authoritative)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/integration.js",
+    "demo-data": "node scripts/make-demo-players.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

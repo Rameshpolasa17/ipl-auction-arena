@@ -1,0 +1,3 @@
+# Netlify hosts ONLY the static client. The game server (WebSockets + auction state) must run on Render/Railway/Fly - see README.
+[build]
+  publish = "public"

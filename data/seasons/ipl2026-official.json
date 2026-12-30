@@ -1,0 +1,59 @@
+{
+  "id": "ipl2026-official",
+  "name": "IPL 2026 auction (full pool: BCCI list + added IPL stars)",
+  "playersFile": "ipl-allstars.json",
+  "playersVerified": false,
+  "verification": {
+    "rulesVerified": "partial",
+    "playerListSource": "350 players parsed from the BCCI \"TATA IPL 2026 - Auction List - 8.12.25\" PDF (verified fields) PLUS 112 well-known IPL players not on that list (retained/unregistered), added from general knowledge and flagged \"unverified\" on their cards. BCCI \"TATA IPL 2026 - Auction List - 8.12.25\" PDF - 350 players, parsed by scripts/import-bcci-pdf.js. Reserve-price counts (227x30L, 7x40L, 4x50L, 42x75L, 17x100L, 4x125L, 9x150L, 40x200L) and capped/uncapped/overseas totals (112 capped, 110 overseas) match press reports of the list.",
+    "notes": "Verified/supplied: base-price ladder (matches the BCCI list), no Right to Match in the 2026 mini-auction and the Rs 18 Cr overseas take-home cap (press reports; the cap does not change the purse deduction, so it is not simulated). From the brief, not checked against an official circular: Rs 125 Cr purse, squad 18-25, max 8 overseas (4 in XI). Bid steps (5L to 1Cr, 10L to 2Cr, 20L to 5Cr, 25L above) match press reports of the 2024-25 auctions; no source confirmed them for 2026. IMPORTANT: the real 2026 mini-auction was played with each franchise's remaining purse and existing squad after retentions; this preset instead starts every franchise from an empty squad with the same purse (a fantasy \"restart\"). The 1-5 player tier is a game heuristic derived from reserve price, not an official rating."
+  },
+  "rules": {
+    "currency": "INR",
+    "unit": "lakh",
+    "purse": 12500,
+    "minSquad": 18,
+    "maxSquad": 25,
+    "maxOverseas": 8,
+    "maxOverseasXI": 4,
+    "minBase": 30,
+    "basePrices": [
+      30,
+      40,
+      50,
+      75,
+      100,
+      125,
+      150,
+      200
+    ],
+    "incrementBrackets": [
+      {
+        "below": 100,
+        "step": 5
+      },
+      {
+        "below": 200,
+        "step": 10
+      },
+      {
+        "below": 500,
+        "step": 20
+      },
+      {
+        "below": 100000,
+        "step": 25
+      }
+    ],
+    "retention": {
+      "enabled": false,
+      "note": "Real 2026 purses/squads reflected retentions; this game starts everyone from zero."
+    },
+    "rtm": {
+      "enabled": false,
+      "note": "No Right to Match in the 2026 mini-auction (press reports)."
+    },
+    "acceleratedRound": true,
+    "acceleratedNote": "After the main round, unsold players are re-offered once at base price (accelerated round)."
+  }
+}

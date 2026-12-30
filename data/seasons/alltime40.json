@@ -1,0 +1,72 @@
+{
+  "id": "alltime40",
+  "name": "All-Time IPL Legends - top 40 (unofficial game mode)",
+  "playersFile": "alltime-top40.json",
+  "playersVerified": false,
+  "unofficial": true,
+  "verification": {
+    "rulesVerified": "unofficial",
+    "notes": "Fun mode: only 40 all-time IPL greats (2008-now), chosen subjectively by Claude from general knowledge - not a stats-derived ranking. Same ₹125 Cr purse, 3-4 players per franchise (max 3 overseas) so every signing is a legend. Not an IPL rule set."
+  },
+  "rules": {
+    "currency": "INR",
+    "unit": "lakh",
+    "purse": 12500,
+    "minSquad": 3,
+    "maxSquad": 4,
+    "maxOverseas": 3,
+    "maxOverseasXI": 3,
+    "minBase": 200,
+    "basePrices": [
+      30,
+      40,
+      50,
+      75,
+      100,
+      125,
+      150,
+      200
+    ],
+    "incrementBrackets": [
+      {
+        "below": 100,
+        "step": 5
+      },
+      {
+        "below": 200,
+        "step": 10
+      },
+      {
+        "below": 500,
+        "step": 20
+      },
+      {
+        "below": 100000,
+        "step": 25
+      }
+    ],
+    "retention": {
+      "enabled": false,
+      "note": "Not simulated."
+    },
+    "rtm": {
+      "enabled": false,
+      "note": "Not implemented."
+    },
+    "acceleratedRound": true,
+    "acceleratedNote": "Unsold legends are re-offered once.",
+    "coldLots": false,
+    "hypeMin": 0.45
+  },
+  "settings": {
+    "mode": "friends_vs_ai",
+    "poolSize": 0,
+    "poolBest": false,
+    "bidSeconds": 30,
+    "resetSeconds": 20,
+    "goingSeconds": 3.5,
+    "introSeconds": 6,
+    "soldSeconds": 6,
+    "aiSpeed": 1
+  }
+}
