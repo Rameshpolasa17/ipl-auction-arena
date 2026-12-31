@@ -44,3 +44,7 @@ Share `https://<your-app>.onrender.com/room/<CODE>` links. Railway / Fly.io work
 
 ### Netlify (client only) + Render (server)
 Netlify cannot run the WebSocket game server. Deploy the server on Render first, then put its URL in `public/config.js` (`window.IPL_SERVER = "https://<app>.onrender.com"`) and deploy the repo on Netlify (publish dir `public`, from `netlify.toml`).
+
+## The season (auto-played tournament)
+After the auction the host presses **Play the IPL season**: `lib/tournament.js` simulates a 10-team IPL-style season ball by ball - 70 league matches (14 each), Qualifier 1, Eliminator, Qualifier 2 and the Final - from the squads bought at the auction. Squads shorter than 11 are padded with a free "support cast" of unsold players (marked *support*). Skills come from the game's market-score proxy, **not real career stats**, so results are fiction. Outputs: scorecards, player of the match, points table with NRR, Orange/Purple Cap races, MVP, Emerging Player, Super Striker, sixes/fours, best bowling/economy, catches, Fair Play, records, Team of the Tournament, a live "auto-play" reveal and a ball-by-ball replay (regenerated deterministically from the stored seed). `node test/tournament.js` checks it end to end.
+Also new: **Up next** tab (upcoming lots with ★ for what your squad needs), **Balance suggestions** in My Team, and a full sold/unsold **player list** on the results page.

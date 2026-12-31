@@ -162,6 +162,9 @@ function handle(ws, c, m) {
     case 'bid': if (!T) e = 'You do not own a franchise'; else e = room.placeBid(T, +m.lot, +m.amount, Date.now()); if (e && /Outbid|Stale/.test(e)) { out(ws, { t: 'toast', msg: e, kind: 'warn' }); e = null; } break;
     case 'pass': if (!T) e = 'You do not own a franchise'; else e = room.pass(T); break;
     case 'auto': if (!T) e = 'You do not own a franchise'; else e = room.setAuto(T, m.max); break;
+    case 'tournament': e = room.startTournament(mid); break;
+    case 'getTournament': return room.tournament ? out(ws, { t: 'tournament', data: room.tournament }) : undefined;
+    case 'replay': { const r = room.replay(m.no); return r ? out(ws, { t: 'replay', data: r }) : undefined; }
     case 'history': return out(ws, { t: 'history', bids: room.bidLog });
     case 'leave': { const was = c.room; c.room = null; room.removeMember(mid); if (room.phase === 'lobby' && !Object.keys(room.members).length) rooms.delete(was); else if (room.hostId === mid) { const n = Object.keys(room.members)[0]; if (n) room.hostId = n; } broadcast(room); return out(ws, { t: 'left' }); }
     default: return;

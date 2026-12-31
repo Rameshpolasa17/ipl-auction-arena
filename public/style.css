@@ -230,3 +230,12 @@ label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-wei
 .goingtag{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.6);opacity:0;pointer-events:none;z-index:5;font:900 clamp(26px,5vw,56px) "Arial Black",Impact;color:#fff;text-shadow:0 0 24px var(--gold),3px 3px 0 #000a;white-space:nowrap;background:#000a;padding:4px 22px;border-radius:14px;border:2px solid var(--gold)}
 .goingtag.on{animation:going .55s forwards}.goingtag.g2{border-color:#ff4d5e;text-shadow:0 0 24px #ff4d5e,3px 3px 0 #000a;color:#ffd0d4}
 @keyframes going{to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:10px}
+.mcard{padding:12px}
+.ball{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;border-radius:50%;background:#1b2340;font:800 12px Arial;border:1px solid var(--line)}
+.ball.b4{background:#1d6fd1}.ball.b6{background:#7b2cbf;box-shadow:0 0 10px #7b2cbf}.ball.bW{background:#c1121f;box-shadow:0 0 10px #c1121f}.ball.bWd,.ball.bNb{background:#8a6d00}.ball.b0{opacity:.6}
+.cm{padding:4px 0;border-top:1px solid var(--line)}.cm.wk{color:#ff8a94;font-weight:700}.cm.bd{color:#8cd0ff;font-weight:700}.cm.ms{color:var(--gold);font-weight:800}
+.tourney .tabs button{font-size:13px}
+@media(max-width:700px){.mgrid{grid-template-columns:1fr}}
+.tourney .showcase{animation:none}

@@ -26,7 +26,7 @@ const Hall = {
         <div class="stage"><div class="auct" id="auct">${Art.auctioneer()}<div class="say" id="say">Welcome to the auction</div></div><div class="led" id="led"><div id="ledInfo"></div><div class="ticker" id="ticker"></div></div></div>
         <div class="srow" id="rowBot"></div><div class="flashbang" id="flash"></div></div>
       <div class="bidbar" id="bidbar"><div class="myline" id="myline"></div><button class="bidbtn" id="bidBtn" disabled>BID</button><button class="btn" id="passBtn">Pass</button><button class="btn" id="autoBtn">Auto-bid</button></div>
-    </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
+    </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
     const mk = (t) => { const d = document.createElement('div'); d.className = 'station'; d.id = 'st-' + t.id; d.style.cssText = teamVars(t); d.innerHTML = `<div class="bidtag"></div><div class="owner" data-state="idle">${Art.owner(t)}</div><div class="table"><div class="tn">${Art.logo(t, 20)}<b>${t.id}</b><span class="pv" style="margin-left:auto"></span></div><div class="pbar"><i></i></div><div class="tmeta"><span class="cnt"></span><span class="ovs"></span></div></div>`; return d; };
     TEAMS.slice(0, 5).forEach(t => $('#rowTop').appendChild(mk(t))); TEAMS.slice(5).forEach(t => $('#rowBot').appendChild(mk(t)));
     $$('#tabs button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.paneKey = ''; $('#side').classList.add('open'); this.panel(); });
@@ -200,9 +200,9 @@ const Hall = {
     const pane = $('#pane'); if (!pane) return;
     // inputs must keep focus: skip rebuild for tabs with controls when the user is typing
     if (pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) { if (this.tab === 'pool') this.poolList(); return; }
-    const key = this.tab + ':' + s.sales.length + ':' + s.unsold.length + ':' + s.lot.bidder + ':' + s.lot.current + ':' + s.phase + ':' + (this.viewTeam || '') + ':' + s.teams.map(t => t.purse + ':' + t.score.rating).join();
+    const key = this.tab + ':' + s.sales.length + ':' + s.unsold.length + ':' + s.lot.bidder + ':' + s.lot.current + ':' + s.phase + ':' + (this.viewTeam || '') + ':' + s.progress.idx + ':' + s.teams.map(t => t.purse + ':' + t.score.rating).join();
     if (key === this.paneKey && this.tab !== 'snd') return; this.paneKey = key;
-    ({ team: () => this.tabTeam(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
+    ({ team: () => this.tabTeam(pane), next: () => this.tabNext(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
   },
   tabTeam(pane) {
     const s = App.s, id = this.viewTeam || s.me.teamId || 'CSK', t = s.teams.find(x => x.id === id), T = TM[id], R = s.rules, st = teamStats(t);
@@ -212,11 +212,42 @@ const Hall = {
     <div class="card" style="padding:10px;margin:8px 0"><b>${T.id}</b> Budget: ${fmt(R.purse)} · Spent: ${fmt(st.spent)} · Remaining: <b class="gold">${fmt(t.purse)}</b> · Players: ${st.n}/${R.maxSquad} · Overseas: ${st.os}/${R.maxOverseas}
       <div class="bigbar" style="margin-top:8px;--p:${T.primary};--s:${T.secondary}"><i style="width:${t.purse / R.purse * 100}%"></i></div></div>
     ${must > 0 ? `<div class="disclaimer">Needs ${must} more to reach the minimum squad of ${R.minSquad}. Max single bid is limited to ${fmt(Math.max(0, t.maxBid))}.</div>` : ''}
+    ${(() => { const N = this.needs(id); return `<div class="card" style="padding:10px;margin:8px 0;border-color:var(--gold)"><b>💡 Balance suggestions</b>${N.tips.map(x => `<div style="font-size:13px;margin-top:3px">• ${esc(x)}</div>`).join('')}</div>`; })()}
     <div class="stat"><div><b>${st.n}</b><span>Players</span></div><div><b>${st.n - st.os} / ${st.os}</b><span>Indian / Overseas</span></div><div><b>${Math.max(0, R.maxSquad - st.n)}</b><span>Slots left</span></div><div><b>${st.n ? fmt(st.avg) : '-'}</b><span>Avg price</span></div><div><b>${st.top ? fmt(st.top.price) : '-'}</b><span>Top signing</span></div><div><b>${st.strength}</b><span>Strength</span></div></div>
     <div class="rolebar">${Object.entries(st.c).map(([r, n]) => `<i style="flex:${n || 0.001};background:${ROLE_COL[r]}" title="${ROLE[r]} ${n}"></i>`).join('')}</div>
     <div class="mut" style="font-size:12px">${Object.entries(st.c).map(([r, n]) => `<span style="color:${ROLE_COL[r]}">●</span> ${ROLE[r]} ${n}`).join(' &nbsp; ')}</div>
     <div style="margin-top:10px">${st.sq.length ? st.sq.slice().sort((a, b) => b.price - a.price).map(x => `<div class="pcard"><span style="color:${ROLE_COL[x.p.role]}">●</span><div class="grow"><b>${esc(x.p.name)}</b> <span class="mut">${x.p.flag || ''} ${esc(x.p.cc)}</span></div><b class="gold">${fmt(x.price)}</b></div>`).join('') : '<div class="mut">No signings yet.</div>'}</div>`;
     $('#vt').onchange = (e) => { this.viewTeam = e.target.value; this.paneKey = ''; this.panel(); };
+  },
+  // What does this franchise still need? (works for 4-5 player squads and full 18-25 squads)
+  needs(teamId) {
+    const s = App.s, R = s.rules, t = s.teams.find(x => x.id === teamId), st = teamStats(t), sq = st.sq.map(x => x.p), tips = [], want = [];
+    const slotsLeft = Math.max(0, R.maxSquad - st.n), must = Math.max(0, R.minSquad - st.n);
+    const cnt = { WK: sq.filter(p => p.role === 'WK').length, BAT: sq.filter(p => p.role === 'BAT').length, AR: sq.filter(p => p.role === 'AR').length, pace: sq.filter(p => p.role === 'BOWL' && /F|M/.test(p.bowling || '')).length, spin: sq.filter(p => p.role === 'BOWL' && !/F|M/.test(p.bowling || '')).length, BOWL: sq.filter(p => p.role === 'BOWL').length };
+    if (R.maxSquad <= 8) {
+      if (!cnt.BAT && !cnt.WK) { tips.push('No top-order batter yet - get a batter or keeper.'); want.push('BAT', 'WK'); }
+      if (!cnt.WK) { tips.push('No wicketkeeper in the squad.'); want.push('WK'); }
+      if (!cnt.AR) { tips.push('An all-rounder adds balance with bat and ball.'); want.push('AR'); }
+      if (cnt.BOWL + cnt.AR < 2) { tips.push('You need at least two bowling options.'); want.push('BOWL'); }
+      if (!cnt.pace) { tips.push('No pace bowler for the powerplay and death overs.'); want.push('PACE'); }
+      if (!cnt.spin) { tips.push('A spinner would control the middle overs.'); want.push('SPIN'); }
+    } else {
+      const share = { BAT: .3, BOWL: .33, AR: .25, WK: .12 }; for (const r of Object.keys(share)) { const target = Math.ceil(R.minSquad * share[r]), have = r === 'BOWL' ? cnt.BOWL : r === 'AR' ? cnt.AR : r === 'WK' ? cnt.WK : cnt.BAT; if (have < target) { tips.push(`Need ${target - have} more ${ROLE[r].toLowerCase()}${target - have > 1 ? 's' : ''} (target ${target}).`); want.push(r); } }
+      if (!cnt.pace) { tips.push('No pace bowler yet.'); want.push('PACE'); } if (!cnt.spin) { tips.push('No spinner yet.'); want.push('SPIN'); }
+    }
+    const osLeft = R.maxOverseas - st.os; if (osLeft <= 1 && slotsLeft > 1) tips.push(`Only ${osLeft} overseas slot${osLeft === 1 ? '' : 's'} left - spend it on a star.`);
+    const perSlot = slotsLeft ? Math.max(0, t.purse - Math.max(0, must - 1) * R.minBase) / Math.max(1, slotsLeft) : 0;
+    if (slotsLeft) tips.push(`Budget: about ${fmt(Math.round(perSlot))} per remaining slot (${slotsLeft} slot${slotsLeft === 1 ? '' : 's'}, ${fmt(t.purse)} left).`);
+    if (!tips.length) tips.push('Squad looks balanced. Spend smart - look for bargains.');
+    return { tips, want: [...new Set(want)], perSlot, slotsLeft };
+  },
+  fits(p, want) { const pace = p.role === 'BOWL' && /F|M/.test(p.bowling || ''), spin = p.role === 'BOWL' && !pace; const hit = []; if (want.includes(p.role)) hit.push(ROLE[p.role]); if (want.includes('PACE') && (pace || (p.role === 'AR' && /F|M/.test(p.bowling || '')))) hit.push('pace'); if (want.includes('SPIN') && (spin || (p.role === 'AR' && p.bowling && !/F|M/.test(p.bowling)))) hit.push('spin'); return hit; },
+  tabNext(pane) {
+    const s = App.s, me = s.teams.find(x => x.id === s.me.teamId), N = me ? this.needs(me.id) : { want: [], tips: [] };
+    const cur = s.lot && App.byId[s.lot.pid];
+    pane.innerHTML = `<h3 style="font-size:15px">⏭ Up next (${s.upcoming.length} of ${Math.max(0, s.progress.total - s.progress.idx)} to go)</h3>${me ? '<div class="mut" style="font-size:12px;margin-bottom:6px">★ = fills a gap in your squad: ' + (N.want.length ? N.want.join(', ') : 'nothing urgent') + '</div>' : ''}
+      ${cur ? '<div class="hist"><b class="gold">NOW</b><span class="grow"><b>' + esc(cur.name) + '</b> <span class="mut">' + ROLE[cur.role] + ' · ' + esc(cur.cc) + '</span></span><span class="mut">' + fmt(s.lot.base) + '</span></div>' : ''}
+      ${s.upcoming.map((id, i) => { const p = App.byId[id]; if (!p) return ''; const hit = me ? this.fits(p, N.want) : []; return '<div class="hist"><span class="mut">' + (s.progress.idx + 1 + i) + '</span><span class="grow"><b>' + esc(p.name) + '</b> <span style="color:' + ROLE_COL[p.role] + '">' + ROLE[p.role] + '</span> <span class="mut">' + esc(p.cc) + (p.overseas ? ' ✈' : '') + '</span>' + (hit.length ? ' <span class="chip good">★ ' + hit.join('/') + '</span>' : '') + '</span><span class="mut">' + fmt(p.base) + '</span></div>'; }).join('') || '<div class="mut">No more lots - this is the last one.</div>'}`;
   },
   tabBoard(pane) {
     const s = App.s, nm = (t) => (s.members.find(m => m.id === t.memberId) || {}).name || '';
@@ -273,9 +304,9 @@ function exportBids() {
 const Results = {
   i: 0, auto: true, timer: null,
   build(root) {
-    root.innerHTML = `<div class="results"><div class="row sp wrap"><div><h1 style="font-size:clamp(26px,5vw,44px)" class="gold">AUCTION COMPLETE</h1><div class="mut" id="rSub"></div></div><div class="row wrap"><button class="btn" id="rCsv">⬇ Results CSV</button><button class="btn" id="rBids">⬇ All bids CSV</button><button class="btn" id="rPdf">🖨 Save as PDF</button><button class="btn red" id="rLobby" style="display:none">New auction (lobby)</button><button class="btn" id="rLeave">Leave</button></div></div>
+    root.innerHTML = `<div class="results"><div class="row sp wrap"><div><h1 style="font-size:clamp(26px,5vw,44px)" class="gold">AUCTION COMPLETE</h1><div class="mut" id="rSub"></div></div><div class="row wrap"><button class="btn" id="rCsv">⬇ Results CSV</button><button class="btn" id="rBids">⬇ All bids CSV</button><button class="btn" id="rPdf">🖨 Save as PDF</button><button class="btn gold" id="rTour">🏏 Play the IPL season</button><button class="btn red" id="rLobby" style="display:none">New auction (lobby)</button><button class="btn" id="rLeave">Leave</button></div></div>
     <div id="rShow" style="margin-top:14px"></div><div class="row wrap" style="margin:10px 0;justify-content:center"><button class="btn sm" id="rPrev">◀ Prev</button><button class="btn sm" id="rAuto">⏸ Auto-play</button><button class="btn sm" id="rNext">Next ▶</button></div>
-    <div id="rFriends"></div><h2 style="margin:18px 0 8px">Awards</h2><div class="awards" id="rAwards"></div><h2 style="margin:18px 0 8px">All ten franchises</h2><div class="rank" id="rRank"></div></div>`;
+    <div id="rFriends"></div><div id="rTourBanner"></div><h2 style="margin:18px 0 8px">Awards</h2><div class="awards" id="rAwards"></div><h2 style="margin:18px 0 8px">All ten franchises</h2><div class="rank" id="rRank"></div></div>`;
     $('#rCsv').onclick = exportSales; $('#rBids').onclick = () => { Hall.onHistory = () => exportBids(); App.send({ t: 'history' }); }; $('#rPdf').onclick = () => window.print();
     $('#rLeave').onclick = () => App.send({ t: 'leave' }); $('#rLobby').onclick = () => { if (confirm('Reset everything and return to the lobby?')) App.send({ t: 'restart' }); };
     $('#rPrev').onclick = () => { this.auto = false; this.go(this.i - 1); }; $('#rNext').onclick = () => { this.auto = false; this.go(this.i + 1); };
@@ -287,9 +318,12 @@ const Results = {
   update() {
     const s = App.s, R = s.results; if (!R) return;
     $('#rLobby').style.display = s.me.isHost ? '' : 'none';
+    const tb = $('#rTour'); tb.textContent = s.hasTournament ? '🏏 Open the season (tournament)' : s.me.isHost ? '🏏 Play the IPL season' : '🏏 Waiting for host to start the season'; tb.disabled = !s.hasTournament && !s.me.isHost;
+    tb.onclick = () => { if (s.hasTournament) { App.showTourney = true; if (!App.tour) App.send({ t: 'getTournament' }); App.tour ? render() : (App.wantTourney = true); } else { App.wantTourney = true; App.send({ t: 'tournament' }); toast('Simulating the season…'); } };
+    $('#rTourBanner').innerHTML = `<div class="card" style="margin:14px 0;border-color:var(--gold)"><h3>🏏 What happens next?</h3><div class="mut" style="margin-top:4px">Your squads play a full 10-team IPL-style season: 70 league matches, then Qualifier 1, Eliminator, Qualifier 2 and the Final. Every match has a scorecard, player of the match and ball-by-ball replay, plus Orange Cap, Purple Cap, MVP, Emerging Player and more. ${s.hasTournament ? '<b>The season has been played - open it!</b>' : (s.me.isHost ? 'Press <b>Play the IPL season</b> above.' : 'The host starts it.')}</div></div>`;
     $('#rSub').textContent = `${s.name} · ${s.sales.length} players sold · ${s.unsold.length} unsold · ${s.season.name}`;
     if (!this.order) this.order = Object.values(R.teams).sort((a, b) => b.rating - a.rating).map(t => t.teamId).reverse();
-    const key = JSON.stringify(R.teams.CSK || {}) + s.sales.length; if (key !== this.shown) { this.shown = key; this.go(this.i, true); this.awards(R); this.rank(R); this.friends(R); }
+    const key = JSON.stringify(R.teams.CSK || {}) + s.sales.length; if (key !== this.shown) { this.shown = key; this.go(this.i, true); this.awards(R); this.rank(R); this.friends(R); this.list(); }
   },
   go(i, force) {
     const n = this.order.length; i = (i + n) % n; if (i === this.i && !force && $('#rShow').firstChild) return; this.i = i;
@@ -305,6 +339,12 @@ const Results = {
         <div style="margin-top:10px"><div class="row sp"><span>Batting</span><b>${r.batting}</b></div>${bar(r.batting)}<div class="row sp"><span>Bowling</span><b>${r.bowling}</b></div>${bar(r.bowling)}<div class="row sp"><span>All-rounders</span><b>${r.allround}</b></div>${bar(r.allround)}<div class="row sp"><span>Balance score</span><b>${r.balance}</b></div>${bar(r.balance)}</div></div>
       <div style="max-height:360px;overflow:auto">${r.squad.slice().sort((a, b) => b.price - a.price).map(x => { const p = App.byId[x.pid]; return `<div class="pcard"><span style="color:${ROLE_COL[p.role]}">●</span><div class="grow"><b>${esc(p.name)}</b> <span class="mut">${p.flag || ''} ${ROLE[p.role]}</span></div><b class="gold">${fmt(x.price)}</b></div>`; }).join('') || '<div class="mut">No players bought.</div>'}</div></div></div>`;
     if (!force) Sound.fx.celebrate();
+  },
+  list(f) {
+    const s = App.s; if (!$('#rList')) { const d = document.createElement('div'); d.id = 'rList'; d.innerHTML = '<h2 style="margin:18px 0 8px">📋 Full player list after the auction</h2><div class="filters"><input id="lq" placeholder="Search…"><select id="lst"><option value="">Sold + unsold</option><option value="sold">Sold</option><option value="un">Unsold</option></select><select id="ltm"><option value="">All teams</option>' + TEAMS.map(t => '<option value="' + t.id + '">' + t.id + '</option>').join('') + '</select><select id="lr"><option value="">All roles</option>' + Object.entries(ROLE).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('') + '</select></div><div class="card" style="overflow:auto"><div id="lrows"></div></div>'; $('.results').appendChild(d); ['lq', 'lst', 'ltm', 'lr'].forEach(i => $('#' + i).oninput = () => this.list()); }
+    const q = $('#lq').value.toLowerCase(), st = $('#lst').value, tm = $('#ltm').value, rl = $('#lr').value, sold = Object.fromEntries(s.sales.map(x => [x.pid, x])), un = new Set(s.unsold);
+    const rows = App.catalog.filter(p => (sold[p.id] || un.has(p.id)) && (!q || p.name.toLowerCase().includes(q)) && (!rl || p.role === rl) && (!st || (st === 'sold' ? sold[p.id] : un.has(p.id))) && (!tm || (sold[p.id] && sold[p.id].teamId === tm))).sort((a, b) => ((sold[b.id] || {}).price || 0) - ((sold[a.id] || {}).price || 0));
+    $('#lrows').innerHTML = '<table class="tbl"><tr><th>Player</th><th>Role</th><th>Country</th><th class="r">Base</th><th>Result</th><th class="r">Price</th></tr>' + rows.slice(0, 300).map(p => { const x = sold[p.id]; return '<tr><td><b>' + esc(p.name) + '</b></td><td>' + ROLE[p.role] + '</td><td>' + esc(p.cc) + '</td><td class="r">' + fmt(p.base) + '</td><td>' + (x ? '<span class="chip" style="background:' + TM[x.teamId].primary + ';color:' + TM[x.teamId].ink + '">' + x.teamId + '</span>' : '<span class="chip bad">Unsold</span>') + '</td><td class="r gold">' + (x ? fmt(x.price) : '-') + '</td></tr>'; }).join('') + '</table><div class="mut" style="margin-top:6px">' + rows.length + ' players</div>';
   },
   friends(R) {
     const s = App.s, hum = s.teams.filter(t => t.memberId).map(t => ({ t, r: R.teams[t.id], name: (s.members.find(m => m.id === t.memberId) || {}).name || '?' })).sort((a, b) => b.r.rating - a.r.rating || b.r.remaining - a.r.remaining);

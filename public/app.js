@@ -52,6 +52,8 @@ function connect() {
     else if (m.t === 'joined') { App.session = { code: m.code, password: App.pendingPw || (App.session && App.session.password) || '' }; localStorage.setItem('ipl-session', JSON.stringify(App.session)); history.replaceState(null, '', '/room/' + m.code); }
     else if (m.t === 'state') { App.offset = m.s.now - Date.now(); const first = !App.s; App.s = m.s; if (first) Hall.reset(); route(m.ev || []); }
     else if (m.t === 'error') { toast(m.msg, 'err'); if (m.fatal) { App.session = null; localStorage.removeItem('ipl-session'); App.s = null; history.replaceState(null, '', '/'); render(); } else if (m.needPassword) { App.needPw = true; render(); } }
+    else if (m.t === 'tournament') { App.tour = m.data; Tourney.agg = null; if (App.wantTourney) { App.wantTourney = false; App.showTourney = true; render(); } else if (App.view === 'tourney') Tourney.update(); }
+    else if (m.t === 'replay') Replay.load(m.data);
     else if (m.t === 'toast') toast(m.msg, m.kind);
     else if (m.t === 'history') { App.history = m.bids; Hall.onHistory && Hall.onHistory(); }
     else if (m.t === 'kicked' || m.t === 'left') { App.s = null; App.session = null; localStorage.removeItem('ipl-session'); history.replaceState(null, '', '/'); render(); }
@@ -61,14 +63,16 @@ const routeCode = () => { const m = location.pathname.match(/^\/room\/([A-Za-z0-
 
 function route(events) {
   const s = App.s; if (!s) return render();
-  const want = s.phase === 'lobby' ? 'lobby' : s.phase === 'finished' ? 'results' : 'auction';
+  const want = s.phase === 'lobby' ? 'lobby' : s.phase === 'finished' ? (App.showTourney && s.hasTournament ? 'tourney' : 'results') : 'auction';
+  if (s.phase === 'lobby') { App.tour = null; App.showTourney = false; App.tourAsked = false; App.wantTourney = false; }
+  if (s.hasTournament && !App.tour && !App.tourAsked) { App.tourAsked = true; App.send({ t: 'getTournament' }); }
   if (App.view !== want) { App.view = want; if (want === 'auction') Hall.reset(); buildView(); }
-  if (want === 'lobby') Lobby.update(); else if (want === 'auction') Hall.update(events); else Results.update(events);
+  if (want === 'lobby') Lobby.update(); else if (want === 'auction') Hall.update(events); else if (want === 'tourney') Tourney.update(); else Results.update(events);
 }
 function render() { App.view = null; if (App.s) return route([]); App.view = 'home'; buildView(); }
 function buildView() {
   const v = App.view, root = $('#app'); document.body.style.removeProperty('--p');
-  if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root);
+  if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root); else if (v === 'tourney') Tourney.build(root);
 }
 document.addEventListener('pointerdown', () => Sound.init(), { once: true });
 
