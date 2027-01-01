@@ -22,7 +22,7 @@ async function until(fn, ms, label) { const t = Date.now(); while (Date.now() - 
 
 (async () => {
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, IPL_DATA_DIR: tmp }, stdio: ['ignore', 'ignore', 'inherit'] });
-  await until(() => false, 800, 'boot');
+  await sleep(1500);
   const host = client('Host'), f1 = client('Friend1'), f2 = client('Friend2');
   await Promise.all([host.connect(), f1.connect(), f2.connect()]);
   console.log('Room creation / join');
@@ -45,7 +45,7 @@ async function until(fn, ms, label) { const t = Date.now(); while (Date.now() - 
   ok(host.state.teams.find(t => t.id === 'RCB').memberId === f2.state.me.id, 'host assigned RCB to Friend2');
   f1.send({ t: 'settings', settings: { mode: 'custom' } }); await sleep(200);
   ok(f1.errors.includes('Only the host can change settings'), 'non-host cannot change settings');
-  host.send({ t: 'settings', settings: { mode: 'custom', poolSize: 10, bidSeconds: 6, resetSeconds: 3, introSeconds: 1, soldSeconds: 1, goingSeconds: 0.5, aiSpeed: 8, purseCr: 60, minSquad: 3, maxSquad: 6, maxOverseas: 3 } }); await sleep(300);
+  host.send({ t: 'settings', settings: { mode: 'custom', poolSize: 10, useAI: true, bidSeconds: 6, resetSeconds: 3, introSeconds: 1, soldSeconds: 1, goingSeconds: 0.5, aiSpeed: 8, purseCr: 60, minSquad: 3, maxSquad: 6, maxOverseas: 3 } }); await sleep(300);
   ok(host.state.customDiffs.includes('purse'), 'custom rules flagged unofficial: ' + host.state.customDiffs.join(','));
   f1.send({ t: 'start' }); await sleep(200);
   ok(f1.errors.includes('Only the host can start'), 'non-host cannot start');
@@ -124,7 +124,7 @@ async function until(fn, ms, label) { const t = Date.now(); while (Date.now() - 
   console.log('Persistence'); await sleep(800);
   await new Promise(r => { srv.once('exit', r); srv.kill(); }); await sleep(300);
   const srv2 = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, IPL_DATA_DIR: tmp }, stdio: ['ignore', 'ignore', 'inherit'] });
-  await sleep(1200);
+  await sleep(3500);
   const again = client('Host'); again.token = host.token; await again.connect(); again.send({ t: 'join', code: host.code, password: 'pw1' });
   await until(() => again.state, 2000, 'restore');
   ok(again.state && again.state.phase === 'finished' && again.state.sales.length === S.sales.length, 'room state restored from disk after server restart');

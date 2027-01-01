@@ -29,7 +29,10 @@ const Hall = {
     </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
     const mk = (t) => { const d = document.createElement('div'); d.className = 'station'; d.id = 'st-' + t.id; d.style.cssText = teamVars(t); d.innerHTML = `<div class="bidtag"></div><div class="owner" data-state="idle">${Art.owner(t)}</div><div class="table"><div class="tn">${Art.logo(t, 20)}<b>${t.id}</b><span class="pv" style="margin-left:auto"></span></div><div class="pbar"><i></i></div><div class="tmeta"><span class="cnt"></span><span class="ovs"></span></div></div>`; return d; };
     const mk0 = mk; const mk2 = (t) => { const d = mk0(t); d.style.cursor = 'pointer'; d.onclick = (e) => { e.stopPropagation(); if (typeof Chat !== 'undefined') Chat.targetMenu(t.id, d); }; return d; };
-    TEAMS.slice(0, 5).forEach(t => $('#rowTop').appendChild(mk2(t))); TEAMS.slice(5).forEach(t => $('#rowBot').appendChild(mk2(t)));
+    // only the franchises that take part are seated (friends' teams; AI teams only when fewer than 2 friends play)
+    const act = TEAMS.filter(t => (App.s.teams.find(x => x.id === t.id) || {}).active !== false), k = act.length <= 5 ? act.length : Math.ceil(act.length / 2);
+    const top = act.slice(0, k), bot = act.slice(k); $('#rowTop').style.setProperty('--cols', Math.max(1, top.length)); $('#rowBot').style.setProperty('--cols', Math.max(1, bot.length)); $('#rowBot').style.display = bot.length ? '' : 'none';
+    top.forEach(t => $('#rowTop').appendChild(mk2(t))); bot.forEach(t => $('#rowBot').appendChild(mk2(t)));
     $$('#tabs button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.paneKey = ''; $('#side').classList.add('open'); this.panel(); });
     $('#bSheet').onclick = () => { $('#side').classList.toggle('open'); this.paneKey = ''; this.panel(); };
     $('#bSnd').onclick = () => { Sound.setEnabled(!Sound.enabled); this.snd(); }; $('#bMus').onclick = () => { Sound.setMusic(!Sound.music); this.snd(); };
@@ -85,7 +88,7 @@ const Hall = {
   stations() {
     const s = App.s, l = s.lot, R = s.rules;
     for (const t of s.teams) {
-      const el = $('#st-' + t.id), st = teamStats(t), T = TM[t.id];
+      const el = $('#st-' + t.id); if (!el) continue; const st = teamStats(t), T = TM[t.id];
       el.querySelector('.pv').textContent = fmt(t.purse); el.querySelector('.pbar i').style.width = Math.max(0, t.purse / R.purse * 100) + '%';
       el.querySelector('.pbar').classList.toggle('low', t.purse < R.purse * 0.15);
       el.querySelector('.cnt').textContent = `${st.n}/${R.maxSquad}`; el.querySelector('.ovs').textContent = `✈${st.os}/${R.maxOverseas}`;
@@ -208,7 +211,7 @@ const Hall = {
   tabTeam(pane) {
     const s = App.s, id = this.viewTeam || s.me.teamId || 'CSK', t = s.teams.find(x => x.id === id), T = TM[id], R = s.rules, st = teamStats(t);
     const must = Math.max(0, R.minSquad - st.n);
-    pane.innerHTML = `<div class="row sp"><div class="row">${Art.logo(T, 40)}<h3 style="font-size:16px">${esc(T.name)}</h3></div><select id="vt" style="width:auto">${TEAMS.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${x.id}</option>`).join('')}</select></div>
+    pane.innerHTML = `<div class="row sp"><div class="row">${Art.logo(T, 40)}<h3 style="font-size:16px">${esc(T.name)}</h3></div><select id="vt" style="width:auto">${TEAMS.filter(x => s.teams.find(q => q.id === x.id).active !== false).map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${x.id}</option>`).join('')}</select></div>
     <div class="mut" style="font-size:12px;margin:4px 0">${t.memberId ? 'Owner: ' + esc((s.members.find(m => m.id === t.memberId) || {}).name || '') : 'AI owner · ' + (PERSONA[t.persona] || '')}</div>
     <div class="card" style="padding:10px;margin:8px 0"><b>${T.id}</b> Budget: ${fmt(R.purse)} · Spent: ${fmt(st.spent)} · Remaining: <b class="gold">${fmt(t.purse)}</b> · Players: ${st.n}/${R.maxSquad} · Overseas: ${st.os}/${R.maxOverseas}
       <div class="bigbar" style="margin-top:8px;--p:${T.primary};--s:${T.secondary}"><i style="width:${t.purse / R.purse * 100}%"></i></div></div>
@@ -252,7 +255,7 @@ const Hall = {
   },
   tabBoard(pane) {
     const s = App.s, nm = (t) => (s.members.find(m => m.id === t.memberId) || {}).name || '';
-    const ranked = s.teams.map(t => ({ t, st: teamStats(t) })).sort((a, b) => b.t.score.rating - a.t.score.rating || b.t.purse - a.t.purse);
+    const ranked = s.teams.filter(t => t.active !== false).map(t => ({ t, st: teamStats(t) })).sort((a, b) => b.t.score.rating - a.t.score.rating || b.t.purse - a.t.purse);
     const rows = (list, withName) => list.map(({ t, st }, i) => { const T = TM[t.id], pos = ranked.findIndex(x => x.t.id === t.id) + 1; const medal = ['🥇', '🥈', '🥉'][i] || (i + 1) + '.'; return `<tr style="${t.id === s.me.teamId ? 'background:#f5c54218' : ''}"><td style="font-size:15px">${withName ? medal : pos}</td><td><span class="row">${Art.logo(T, 22)}<b>${t.id}</b>${withName ? ' · ' + esc(nm(t)) : ''}</span><div class="mut" style="font-size:10.5px">Top: ${st.top ? esc(st.top.p.name) + ' ' + fmt(st.top.price) : '-'} · B${st.c.BAT} Bo${st.c.BOWL} AR${st.c.AR} WK${st.c.WK}</div></td><td class="r"><b class="gold" style="font-size:16px">${t.score.rating}</b><div class="mut" style="font-size:10px">S${t.score.strength} · B${t.score.balance}</div></td><td class="r">${st.n}/${s.rules.maxSquad}<div class="mut" style="font-size:10.5px">${fmt(t.purse)} left</div></td></tr>`; }).join('');
     const humans = ranked.filter(x => x.t.memberId), ai = ranked.filter(x => !x.t.memberId);
     const lead = humans[0];
@@ -321,10 +324,10 @@ const Results = {
     $('#rLobby').style.display = s.me.isHost ? '' : 'none';
     const tb = $('#rTour'); tb.textContent = s.hasTournament ? '🏏 Open the season (tournament)' : s.me.isHost ? '🏏 Play the IPL season' : '🏏 Waiting for host to start the season'; tb.disabled = !s.hasTournament && !s.me.isHost;
     tb.onclick = () => { if (s.hasTournament) { App.showTourney = true; if (!App.tour) App.send({ t: 'getTournament' }); App.tour ? render() : (App.wantTourney = true); } else { App.wantTourney = true; App.send({ t: 'tournament' }); toast('Simulating the season…'); } };
-    $('#rTourBanner').innerHTML = `<div class="card" style="margin:14px 0;border-color:var(--gold)"><h3>🏏 What happens next?</h3><div class="mut" style="margin-top:4px">Your squads play a full 10-team IPL-style season: 70 league matches, then Qualifier 1, Eliminator, Qualifier 2 and the Final. Every match has a scorecard, player of the match and ball-by-ball replay, plus Orange Cap, Purple Cap, MVP, Emerging Player and more. ${s.hasTournament ? '<b>The season has been played - open it!</b>' : (s.me.isHost ? 'Press <b>Play the IPL season</b> above.' : 'The host starts it.')}</div></div>`;
+    $('#rTourBanner').innerHTML = `<div class="card" style="margin:14px 0;border-color:var(--gold)"><h3>🏏 What happens next?</h3><div class="mut" style="margin-top:4px">Your franchises (friends only) play a season: a league, then playoffs and a Final (2 friends play a first-to-4 series). Each XI is completed with that franchise's own IPL 2025 players. Every match has a scorecard, player of the match and ball-by-ball replay, plus Orange Cap, Purple Cap, MVP, Emerging Player and more. ${s.hasTournament ? '<b>The season has been played - open it!</b>' : (s.me.isHost ? 'Press <b>Play the IPL season</b> above.' : 'The host starts it.')}</div></div>`;
     $('#rSub').textContent = `${s.name} · ${s.sales.length} players sold · ${s.unsold.length} unsold · ${s.season.name}`;
     if (!this.order) this.order = Object.values(R.teams).sort((a, b) => b.rating - a.rating).map(t => t.teamId).reverse();
-    const key = JSON.stringify(R.teams.CSK || {}) + s.sales.length; if (key !== this.shown) { this.shown = key; this.go(this.i, true); this.awards(R); this.rank(R); this.friends(R); this.list(); }
+    const key = JSON.stringify(Object.values(R.teams)[0] || {}) + s.sales.length; if (key !== this.shown) { this.shown = key; this.go(this.i, true); this.awards(R); this.rank(R); this.friends(R); this.list(); }
   },
   go(i, force) {
     const n = this.order.length; i = (i + n) % n; if (i === this.i && !force && $('#rShow').firstChild) return; this.i = i;

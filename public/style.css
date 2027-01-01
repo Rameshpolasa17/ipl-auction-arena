@@ -270,3 +270,6 @@ label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-wei
  #chatPanel{left:0;right:0;bottom:0;width:auto;height:64dvh;max-height:none;border-radius:18px 18px 0 0;margin-left:0}
 }
 #cSfx,#cPhr{scrollbar-width:none}#cSfx::-webkit-scrollbar,#cPhr::-webkit-scrollbar{display:none}
+
+.srow{grid-template-columns:repeat(var(--cols,5),minmax(0,1fr))}
+.srow:not([style*='--cols']){grid-template-columns:repeat(5,1fr)}

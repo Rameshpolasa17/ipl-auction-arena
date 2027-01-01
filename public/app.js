@@ -185,13 +185,13 @@ const Lobby = {
     $('#pwnote').textContent = s.hasPassword ? 'This room has a password - share it separately.' : '';
     const mem = Object.fromEntries(s.members.map(m => [m.id, m]));
     const humans = s.teams.filter(t => t.memberId).length;
-    $('#cnt').textContent = `${humans} human · ${10 - humans} AI`;
+    $('#cnt').textContent = `${humans} friend${humans === 1 ? '' : 's'} playing · unclaimed seats stay empty${s.settings.useAI === true || (s.settings.useAI === 'auto' && humans < 2) ? ' (AI fills them while fewer than 2 friends)' : ''}`;
     $('#lteams').innerHTML = s.teams.map(t => {
       const T = TM[t.id], m = t.memberId && mem[t.memberId], mine = t.memberId === me.id;
       const taken = !!t.memberId;
-      return `<div class="tcard ${mine ? 'mine' : ''}" style="${teamVars(T)}"><div class="row sp"><div>${Art.logo(T, 34)}</div><span class="chip ${taken ? (m && m.ready ? 'good' : 'warn') : ''}">${taken ? (m && m.ready ? 'READY' : 'NOT READY') : 'AI'}</span></div>
+      return `<div class="tcard ${mine ? 'mine' : ''}" style="${teamVars(T)}"><div class="row sp"><div>${Art.logo(T, 34)}</div><span class="chip ${taken ? (m && m.ready ? 'good' : 'warn') : ''}">${taken ? (m && m.ready ? 'READY' : 'NOT READY') : 'OPEN'}</span></div>
         <div class="owner"><div class="owner" data-state="${taken ? 'idle' : 'think'}" style="height:110px">${Art.owner(T)}</div></div><h3>${esc(T.name)}</h3>
-        <div class="who">${taken ? `<b>${esc(m ? m.name : '?')}</b>${m && !m.connected ? ' <span class="mut">(offline)</span>' : ''}` : `<span class="mut">AI owner · open seat</span>`}</div>
+        <div class="who">${taken ? `<b>${esc(m ? m.name : '?')}</b>${m && !m.connected ? ' <span class="mut">(offline)</span>' : ''}` : `<span class="mut">Open seat · sits out</span>`}</div>
         <div class="row" style="margin-top:6px">${mine ? '<button class="btn sm" data-rel="1">Release</button>' : (!taken ? `<button class="btn sm gold" data-claim="${t.id}">${me.teamId ? 'Switch here' : 'Take this team'}</button>` : '')}${host && taken && !mine ? `<button class="btn sm" data-unassign="${t.memberId}">Remove</button>` : ''}</div></div>`;
     }).join('');
     $$('[data-claim]').forEach(b => b.onclick = () => App.send({ t: 'claim', teamId: b.dataset.claim }));
@@ -220,11 +220,12 @@ const Lobby = {
     <div><label class="f">Bid countdown (s)</label><input id="sBid" type="number" value="${st.bidSeconds}"></div>
     <div><label class="f">Reset after bid (s)</label><input id="sReset" type="number" value="${st.resetSeconds}"></div>
     <div><label class="f">Going once/twice gap (s)</label><input id="sGo" type="number" step="0.5" value="${st.goingSeconds}"></div><div><label class="f">AI speed × (lower = slower)</label><input id="sAi" type="number" step="0.25" value="${st.aiSpeed}"></div></div>
+    <div style="margin-top:8px"><label class="f">AI franchises in the auction</label><select id="sAI"><option value="auto" ${st.useAI === 'auto' ? 'selected' : ''}>Auto - only if fewer than 2 friends play</option><option value="true" ${st.useAI === true ? 'selected' : ''}>Always add AI teams for open seats</option><option value="false" ${st.useAI === false ? 'selected' : ''}>Never - friends only</option></select></div>
     <label class="row" style="margin-top:8px"><input type="checkbox" id="sAcc" style="width:auto" ${r.acceleratedRound ? 'checked' : ''}> Accelerated round for unsold players</label>
     <div class="row wrap" style="margin-top:10px"><button class="btn sm" id="sSave">Apply settings</button><label class="btn sm" style="cursor:pointer">Import players…<input id="sFile" type="file" accept=".json,.csv" hidden></label><button class="btn sm" id="sReset2">Use bundled list</button></div>
     <div class="mut" style="font-size:11.5px;margin-top:4px">Import JSON or CSV: name, role (BAT/BOWL/AR/WK), country, basePriceCr (or basePriceLakh) [+ capped, overseas, tier 1-5, age, batting, bowling, photo].</div>
     <button class="btn gold" id="startBtn" style="width:100%;margin-top:12px;padding:14px;font-size:17px">▶ Start auction</button><div class="mut" id="startNote" style="font-size:12px;margin-top:6px"></div>`;
-    $('#sSave').onclick = () => { App.send({ t: 'settings', settings: { mode: $('#sMode').value, poolSize: $('#sPool').value, poolBest: $('#sBest').checked, purseCr: $('#sPurse').value, minSquad: $('#sMin').value, maxSquad: $('#sMax').value, maxOverseas: $('#sOs').value, bidSeconds: $('#sBid').value, resetSeconds: $('#sReset').value, aiSpeed: $('#sAi').value, goingSeconds: $('#sGo').value, acceleratedRound: $('#sAcc').checked } }); toast('Settings applied'); };
+    $('#sSave').onclick = () => { App.send({ t: 'settings', settings: { mode: $('#sMode').value, poolSize: $('#sPool').value, poolBest: $('#sBest').checked, useAI: $('#sAI').value === 'auto' ? 'auto' : $('#sAI').value === 'true', purseCr: $('#sPurse').value, minSquad: $('#sMin').value, maxSquad: $('#sMax').value, maxOverseas: $('#sOs').value, bidSeconds: $('#sBid').value, resetSeconds: $('#sReset').value, aiSpeed: $('#sAi').value, goingSeconds: $('#sGo').value, acceleratedRound: $('#sAcc').checked } }); toast('Settings applied'); };
     $('#sMode').onchange = () => { const m = $('#sMode').value; const P = s.presetRules || {}; if (m === 'mini') { $('#sPool').value = 70; $('#sPurse').value = 60; $('#sMin').value = 8; $('#sMax').value = 14; $('#sOs').value = 5; } else if (m === 'full') { $('#sPool').value = 0; $('#sPurse').value = P.purse / 100; $('#sMin').value = P.minSquad; $('#sMax').value = P.maxSquad; $('#sOs').value = P.maxOverseas; } if (m === 'practice') toast('Practice: claim one team, the other nine are AI'); if (m === 'all_friends') toast('All Friends: every franchise needs a human'); };
     $('#sReset2').onclick = () => App.send({ t: 'resetPlayers' });
     $('#sFile').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { const txt = await f.text(); const rows = f.name.endsWith('.csv') ? parseCSV(txt) : (() => { const j = JSON.parse(txt); return Array.isArray(j) ? j : j.players; })(); App.send({ t: 'importPlayers', rows, label: f.name }); toast('Importing ' + rows.length + ' players…'); } catch (err) { toast('Could not read file: ' + err.message, 'err'); } };
@@ -234,8 +235,7 @@ const Lobby = {
   startState(s) {
     const n = $('#startNote'); if (!n) return; const humans = s.teams.filter(t => t.memberId).length;
     const mode = s.settings.mode; let note = `${humans} human team(s), ${10 - humans} AI team(s).`;
-    if (mode === 'all_friends' && humans < 10) note += ' All Friends mode expects 10 humans - the rest will be AI.';
-    if (mode === 'practice' && humans > 1) note += ' Practice mode is meant for 1 player.';
+    note = humans < 2 ? 'Only one friend: AI franchises will join the auction so you have someone to bid against.' : `${humans} friends play. Only their franchises take part in the auction and the season.`;
     n.textContent = note;
   },
 };

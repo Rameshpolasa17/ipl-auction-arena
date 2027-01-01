@@ -1,12 +1,12 @@
 {
-  "id": "alltime40",
-  "name": "All-Time IPL Legends - top 40 (unofficial game mode)",
-  "playersFile": "alltime-top40.json",
+  "id": "top40",
+  "name": "Top 40 Current IPL Stars (unofficial game mode)",
+  "playersFile": "top40-current.json",
   "playersVerified": false,
   "unofficial": true,
   "verification": {
     "rulesVerified": "unofficial",
-    "notes": "Fun mode: only 40 all-time IPL greats (2008-now), chosen subjectively by Claude from general knowledge - not a stats-derived ranking. Same ₹125 Cr purse, 3-4 players per franchise (max 3 overseas) so every signing is a legend. Not an IPL rule set."
+    "notes": "Fun mode: only 40 currently-playing IPL stars, a subjective selection by Claude from general knowledge (not a stats ranking). Same ₹125 Cr purse, 3-4 players per franchise (max 3 overseas). Unclaimed franchises stay out of the auction unless fewer than 2 friends play. Not an IPL rule set."
   },
   "rules": {
     "currency": "INR",

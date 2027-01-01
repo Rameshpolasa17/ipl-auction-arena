@@ -35,7 +35,7 @@ const Chat = {
   fxBtn() { const b = $('#cFx'); if (b) { b.textContent = this.fxOff ? '🔕' : '🔔'; b.title = this.fxOff ? 'Reactions & sounds muted (click to enable)' : 'Reactions & sounds on (click to mute)'; } },
   sync() { // show the dock only inside a room
     const root = $('#chatRoot'); if (!root) return; const inRoom = !!(App.s && App.s.me); root.classList.toggle('hidden', !inRoom); if (!inRoom) { this.msgs = []; this.unread = 0; this.toggle(false); return; }
-    const to = $('#cTo'); const opts = '<option value="">→ everyone</option>' + TEAMS.map(t => `<option value="${t.id}">→ ${t.id}</option>`).join(''); if (to.dataset.built !== '1') { to.innerHTML = opts; to.dataset.built = '1'; }
+    const to = $('#cTo'); const opts = '<option value="">→ everyone</option>' + TEAMS.filter(t => (App.s.teams.find(x => x.id === t.id) || {}).active !== false).map(t => `<option value="${t.id}">→ ${t.id}</option>`).join(''); const sig = App.s.teams.filter(x => x.active !== false).length; if (to.dataset.built !== String(sig)) { to.innerHTML = opts; to.dataset.built = String(sig); }
     if (this.open) { this.drawPeople(); }
   },
   toggle(v) { this.open = v === undefined ? !this.open : v; const p = $('#chatPanel'); if (!p) return; p.classList.toggle('hidden', !this.open); if (this.open) { this.unread = 0; this.badge(); this.draw(); setTimeout(() => $('#cIn') && $('#cIn').focus(), 50); } },

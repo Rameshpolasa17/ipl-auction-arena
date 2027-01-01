@@ -7,7 +7,7 @@ function client() { const c = { token: crypto.randomBytes(16).toString('hex'), c
 (async () => {
   const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], { env: { ...process.env, PORT, IPL_DATA_DIR: tmp }, stdio: 'inherit' }); await sleep(900);
   const a = client(), b = client(); await a.connect(); await b.connect(); let ok = true; const check = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) ok = false; };
-  a.send({ t: 'create', name: 'Asha', roomName: 'x', seasonId: 'alltime40' }); await sleep(500); const code = a.s.code;
+  a.send({ t: 'create', name: 'Asha', roomName: 'x', seasonId: 'top40' }); await sleep(500); const code = a.s.code;
   b.send({ t: 'join', code, name: 'Bala' }); await sleep(500);
   check(a.chat.some(m => m.k === 'sys' && /Bala joined/.test(m.text)), 'join announced in chat');
   a.send({ t: 'claim', teamId: 'CSK' }); b.send({ t: 'claim', teamId: 'MI' }); await sleep(300);

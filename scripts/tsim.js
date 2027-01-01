@@ -1,20 +1,10 @@
-const T=require('../lib/tournament.js'),S=require('../public/tstats.js');
-const cat=require('../data/players/ipl-allstars.json').players;
-const legends=require('../data/players/alltime-top40.json').players;
-const teams=['CSK','MI','RCB','KKR','SRH','RR','DC','PBKS','GT','LSG'];
-const sq={};teams.forEach((t,i)=>sq[t]=legends.slice(i*4,i*4+4).map(p=>p.id));
-const all=cat.concat(legends);
-const L=T.buildLineups(sq,all,777);
-const out=T.playSeason(L,777);
-const m=out.matches;const tot=m.flatMap(x=>x.innings.map(i=>i.total));
-console.log('matches',m.length,'avg total',(tot.reduce((a,b)=>a+b,0)/tot.length).toFixed(1),'min',Math.min(...tot),'max',Math.max(...tot),'avg wkts',(m.flatMap(x=>x.innings.map(i=>i.wkts)).reduce((a,b)=>a+b,0)/tot.length).toFixed(2));
-console.log('chase wins %',(100*m.filter(x=>x.result.winner===x.teams[1]).length/m.length).toFixed(0),'ties',m.filter(x=>x.result.tie).length);
-console.log('table',out.table.map(r=>`${r.teamId} ${r.W}-${r.L} ${r.pts} ${r.nrr}`).join(' | '));
-console.log('champion',out.champion,'runner',out.runnerUp);
-const agg=S.aggregate(m,L),A=S.awards(agg,m,L);
-const f=p=>p?`${p.name} (${p.team})`:'-';
-console.log('orange',f(A.orange),A.orange.runs,'sr',A.orange.sr,'| purple',f(A.purple),A.purple.wk,'econ',A.purple.econ,'| mvp',f(A.mvp),A.mvp.mvp,'| sixes',f(A.sixes),A.sixes.s,'| HS',A.highScore.hs,'| emerging',f(A.emerging));
-const runs=Object.values(agg.players).sort((a,b)=>b.runs-a.runs).slice(0,5).map(p=>p.name+' '+p.runs+'/'+p.inns+' sr'+p.sr).join('; ');console.log(runs);
-const wk=Object.values(agg.players).sort((a,b)=>b.wk-a.wk).slice(0,5).map(p=>p.name+' '+p.wk+' e'+p.econ).join('; ');console.log(wk);
-console.log('strength',teams.map(t=>t+':'+L[t].strength).join(' '));
-console.log('xi CSK',L.CSK.xi.map(s=>s.name+(s.support?'*':'')+'('+s.role+')').join(', '));
+const T = require('../lib/tournament.js'), S = require('../public/tstats.js');
+const cat = require('../data/players/ipl-allstars.json').players, top = require('../data/players/top40-current.json').players, all = cat.concat(top);
+const ALL = ['CSK', 'MI', 'RCB', 'KKR', 'SRH', 'RR', 'DC', 'PBKS', 'GT', 'LSG'];
+for (const n of [2, 3, 4, 7, 10]) {
+  const teams = ALL.slice(0, n), sq = {}; teams.forEach((t, i) => sq[t] = top.slice(i * 4, i * 4 + 4).map(p => p.id));
+  const L = T.buildLineups(sq, all, 777 + n), out = T.playSeason(L, 777 + n), m = out.matches;
+  const tot = m.flatMap(x => x.innings.map(i => i.total)), agg = S.aggregate(m, L), A = S.awards(agg, m, L);
+  console.log(`n=${n} format=${out.format} matches=${m.length} league=${out.leagueCount} avg=${(tot.reduce((a, b) => a + b, 0) / tot.length).toFixed(0)} champ=${out.champion} P/team=${out.table.map(r => r.P).join(',')} orange=${A.orange.name} ${A.orange.runs}`);
+  if (n === 4) { console.log(teams[0], L[teams[0]].xi.map(s => `${s.name}${s.support ? (s.src === '2025' ? '(25)' : '(x)') : '*'}:${s.pos}`).join(', ')); console.log(teams[1], L[teams[1]].xi.map(s => `${s.name}${s.support ? (s.src === '2025' ? '(25)' : '(x)') : '*'}:${s.pos}`).join(', ')); }
+}
