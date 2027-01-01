@@ -1,5 +1,5 @@
 // Runs every end-to-end test one after another and prints a summary. node scripts/test-all.js
 const { spawnSync } = require('child_process'); const path = require('path');
-const tests = ['chat', 'skip', 'extras', 'trade', 'rtm', 'friends', 'season2', 'tournament', 'integration'];
+const tests = ['chat', 'xi', 'skip', 'extras', 'trade', 'rtm', 'friends', 'season2', 'tournament', 'integration'];
 let bad = 0; for (const t of tests) { const t0 = Date.now(); const r = spawnSync(process.execPath, [path.join(__dirname, '..', 'test', t + '.js')], { encoding: 'utf8', timeout: 600000 }); const out = (r.stdout || '') + (r.stderr || ''); const fails = out.split('\n').filter(l => /FAIL/.test(l)); const passes = out.split('\n').filter(l => /PASS/.test(l)).length; const ok = r.status === 0 && !fails.length; if (!ok) bad++; console.log(`${ok ? 'OK  ' : 'FAIL'} ${t.padEnd(12)} ${passes} checks  ${Math.round((Date.now() - t0) / 1000)}s${ok ? '' : '\n   ' + (fails.join('\n   ') || out.split('\n').slice(-6).join('\n   '))}`); }
 console.log(bad ? `\n${bad} test file(s) failed` : '\nALL TEST FILES PASSED'); process.exit(bad ? 1 : 0);

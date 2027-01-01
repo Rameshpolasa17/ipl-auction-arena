@@ -36,7 +36,7 @@ const Hall = {
         <div class="stage"><div class="auct" id="auct">${Art.auctioneer()}<div class="say" id="say">Welcome to the auction</div></div><div class="led" id="led"><div id="ledInfo"></div><div class="ticker" id="ticker"></div></div></div>
         <div class="srow" id="rowBot"></div><div class="flashbang" id="flash"></div></div>
       <div class="bidbar" id="bidbar"><div class="myline" id="myline"></div><button class="bidbtn" id="bidBtn" disabled>BID</button><button class="btn" id="passBtn">Pass</button><button class="btn" id="autoBtn">Auto-bid</button><button class="btn" id="bluffBtn" title="Look out of the bidding for a few seconds (3 per auction)">🎭 Bluff</button></div>
-    </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['squads', 'Squads'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
+    </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['xi', 'Playing XI'], ['squads', 'Squads'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
     const mk = (t) => { const d = document.createElement('div'); d.className = 'station'; d.id = 'st-' + t.id; d.style.cssText = teamVars(t); d.innerHTML = `<div class="bidtag"></div><div class="owner" data-state="idle">${Art.owner(t)}</div><div class="table"><div class="tn">${Art.logo(t, 20)}<b>${t.id}</b><span class="pv" style="margin-left:auto"></span></div><div class="pbar"><i></i></div><div class="tmeta"><span class="cnt"></span><span class="ovs"></span></div></div>`; return d; };
     const mk0 = mk; const mk2 = (t) => { const d = mk0(t); d.style.cursor = 'pointer'; d.onclick = (e) => { e.stopPropagation(); if (typeof Chat !== 'undefined') Chat.targetMenu(t.id, d); }; return d; };
     // only the franchises that take part are seated (friends' teams; AI teams only when fewer than 2 friends play)
@@ -243,7 +243,7 @@ const Hall = {
     if (pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) { if (this.tab === 'pool') this.poolList(); return; }
     const key = this.tab + ':' + s.sales.length + ':' + s.unsold.length + ':' + s.lot.bidder + ':' + s.lot.current + ':' + s.phase + ':' + (this.viewTeam || '') + ':' + s.progress.idx + ':' + s.teams.map(t => t.purse + ':' + t.score.rating).join();
     if (key === this.paneKey && this.tab !== 'snd') return; this.paneKey = key;
-    ({ team: () => this.tabTeam(pane), squads: () => { pane.innerHTML = Squads.html(); }, next: () => this.tabNext(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
+    ({ team: () => this.tabTeam(pane), squads: () => { pane.innerHTML = Squads.html(); }, xi: () => this.tabXI(pane), next: () => this.tabNext(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
   },
   tabTeam(pane) {
     const s = App.s, id = this.viewTeam || s.me.teamId || 'CSK', t = s.teams.find(x => x.id === id), T = TM[id], R = s.rules, st = teamStats(t);
@@ -283,6 +283,21 @@ const Hall = {
     return { tips, want: [...new Set(want)], perSlot, slotsLeft };
   },
   fits(p, want) { const pace = p.role === 'BOWL' && /F|M/.test(p.bowling || ''), spin = p.role === 'BOWL' && !pace; const hit = []; if (want.includes(p.role)) hit.push(ROLE[p.role]); if (want.includes('PACE') && (pace || (p.role === 'AR' && /F|M/.test(p.bowling || '')))) hit.push('pace'); if (want.includes('SPIN') && (spin || (p.role === 'AR' && p.bowling && !/F|M/.test(p.bowling)))) hit.push('spin'); return hit; },
+  // Projected playing XI in batting order: squad bought so far, completed with each franchise's own IPL 2025 players.
+  onXis(m) { this.xiData = m.data; this.xiSales = m.sales; this.xiPending = false; this.paneKey = ''; if (App.view === 'auction' && this.tab === 'xi') this.panel(); },
+  slotName(i) { return i < 2 ? 'Opener' : i < 4 ? 'Top order' : i < 6 ? 'Middle order' : i === 6 ? 'Finisher' : i < 9 ? 'Lower order' : 'Tail'; },
+  tabXI(pane) {
+    const s = App.s; if (!this.xiData || this.xiSales !== s.sales.length) { if (!this.xiPending) { this.xiPending = true; App.send({ t: 'xis' }); } if (!this.xiData) { pane.innerHTML = '<div class="mut">Building the playing XIs…</div>'; return; } }
+    const act = s.teams.filter(t => t.active !== false), id = this.xiTeam && this.xiData[this.xiTeam] ? this.xiTeam : (s.me.teamId && this.xiData[s.me.teamId] ? s.me.teamId : act[0].id), L = this.xiData[id]; this.xiTeam = id; if (!L) { pane.innerHTML = '<div class="mut">No XI yet.</div>'; return; }
+    const T = TM[id], t = s.teams.find(x => x.id === id), auc = L.xi.filter(p => !p.support).length, os = L.xi.filter(p => p.overseas).length, bowl = L.xi.filter(p => p.canBowl).length, wk = L.xi.some(p => p.role === 'WK');
+    const warn = []; if (!wk) warn.push('No wicketkeeper'); if (bowl < 5) warn.push('Only ' + bowl + ' bowling options'); if (os > 4) warn.push('More than 4 overseas in the XI'); if (auc < 2) warn.push('Few auction signings so far');
+    pane.innerHTML = `<div class="row sp"><div class="row">${Art.logo(T, 34)}<div><b>${esc(T.name)}</b><div class="mut" style="font-size:12px">${t && t.memberId ? esc((s.members.find(m => m.id === t.memberId) || {}).name || '') : 'AI'} · XI strength ${L.strength}</div></div></div><select id="xiSel" style="width:auto">${act.map(x => '<option value="' + x.id + '" ' + (x.id === id ? 'selected' : '') + '>' + x.id + (x.id === s.me.teamId ? ' (you)' : '') + '</option>').join('')}</select></div>
+      <div class="row wrap" style="margin:8px 0"><span class="chip good">★ ${auc} auction</span><span class="chip">${L.xi.length - auc} from IPL 2025 squad</span><span class="chip ${os > 4 ? 'bad' : ''}">✈ ${os}/4 overseas</span><span class="chip ${bowl < 5 ? 'warn' : 'good'}">${bowl} bowlers</span><span class="chip ${wk ? 'good' : 'bad'}">keeper ${wk ? '✓' : '✗'}</span></div>
+      ${warn.length ? '<div class="disclaimer" style="margin-bottom:8px">' + warn.map(esc).join(' · ') + '</div>' : ''}
+      ${L.xi.map((p, i) => `<div class="pcard" style="align-items:center"><span class="chip" style="min-width:26px;text-align:center">${i + 1}</span><span style="color:${ROLE_COL[p.role]}">●</span><div class="grow"><b>${esc(p.name)}</b>${p.pid === L.captain ? ' <span class="gold" title="Captain">(c)</span>' : ''} <span class="mut" style="font-size:11.5px">${ROLE[p.role]} · ${esc(p.cc)}${p.overseas ? ' ✈' : ''}${p.canBowl ? ' · ' + (p.pace ? 'pace' : p.spin ? 'spin' : 'bowls') : ''}</span></div><div style="text-align:right;font-size:11.5px"><div class="mut">${this.slotName(i)}</div>${p.support ? '<span class="mut">2025 squad</span>' : '<b class="gold">★ auction</b>'}</div></div>`).join('')}
+      <div class="mut" style="font-size:11.5px;margin-top:6px">Batting order follows each player's usual slot. It updates as squads change; your game plan after the auction can override it.</div>`;
+    $('#xiSel').onchange = (ev) => { this.xiTeam = ev.target.value; this.paneKey = ''; this.panel(); };
+  },
   tabNext(pane) {
     const s = App.s, me = s.teams.find(x => x.id === s.me.teamId), N = me ? this.needs(me.id) : { want: [], tips: [] };
     const cur = s.lot && App.byId[s.lot.pid];

@@ -172,6 +172,7 @@ function handle(ws, c, m) {
     case 'auto': if (!T) e = 'You do not own a franchise'; else e = room.setAuto(T, m.max); break;
     case 'tournament': e = room.startTournament(mid, m.mode); break;
     case 'live': e = room.liveCtl(mid, m.action, m.gapSec); break;
+    case 'xis': return room.phase === 'lobby' ? undefined : out(ws, { t: 'xis', data: room.projectedXIs(), sales: room.sales.length });
     case 'plan': e = room.setPlan(mid, m); break;
     case 'getPlan': { const o = room.planOptions(mid); return o ? out(ws, { t: 'planOpts', ...o }) : undefined; }
     case 'predict': e = room.predict(mid, m); break;

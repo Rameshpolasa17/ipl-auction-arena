@@ -55,6 +55,7 @@ function connect() {
     else if (m.t === 'tournament') { App.tour = m.data; Tourney.agg = null; if (App.wantTourney) { App.wantTourney = false; App.showTourney = true; render(); } else if (App.view === 'tourney') Tourney.update(); }
     else if (m.t === 'replay') Replay.load(m.data);
     else if (m.t === 'planOpts') Plan.got(m);
+    else if (m.t === 'xis') Hall.onXis(m);
     else if (m.t === 'chathist') Chat.setHist(m.msgs); else if (m.t === 'chatmsg') Chat.add(m.m); else if (m.t === 'react') Chat.react(m);
     else if (m.t === 'toast') toast(m.msg, m.kind);
     else if (m.t === 'history') { App.history = m.bids; Hall.onHistory && Hall.onHistory(); }

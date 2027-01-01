@@ -8,7 +8,7 @@ const PORT = 3115, tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ipl-')); const s
   ws.on('message', d => { const m = JSON.parse(d); if (m.t !== 'state' && m.t !== 'catalog') console.log('  msg', m.t, (m.msg || '').slice(0, 80)); if (m.t === 'state') S = m.s; else if (m.t === 'tournament') T = m.data; else if (m.t === 'error') console.log('  server error:', m.msg); else if (m.t === 'replay') R = m.data; });
   const send = o => ws.send(JSON.stringify(o)); send({ t: 'hello', token: crypto.randomBytes(16).toString('hex') });
   send({ t: 'create', name: 'H', roomName: 't', seasonId: 'top40', mode: 'friends_vs_ai' }); await sleep(500);
-  send({ t: 'claim', teamId: 'CSK' }); send({ t: 'settings', settings: { introSeconds: 1, soldSeconds: 1, goingSeconds: 1, bidSeconds: 6, resetSeconds: 3 } }); await sleep(300);
+  send({ t: 'claim', teamId: 'CSK' }); send({ t: 'settings', settings: { introSeconds: 1, soldSeconds: 1, goingSeconds: 1, bidSeconds: 6, resetSeconds: 3, aiSpeed: 6, mystery: 0 } }); await sleep(300);
   let ok = true; const check = (c, m) => { console.log((c ? '  PASS ' : '  FAIL ') + m); if (!c) ok = false; };
   send({ t: 'tournament' }); await sleep(300); check(!S.hasTournament, 'tournament refused before the auction finishes');
   send({ t: 'start' }); const t0 = Date.now();
