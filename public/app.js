@@ -54,6 +54,7 @@ function connect() {
     else if (m.t === 'error') { toast(m.msg, 'err'); if (m.fatal) { App.session = null; localStorage.removeItem('ipl-session'); App.s = null; history.replaceState(null, '', '/'); render(); } else if (m.needPassword) { App.needPw = true; render(); } }
     else if (m.t === 'tournament') { App.tour = m.data; Tourney.agg = null; if (App.wantTourney) { App.wantTourney = false; App.showTourney = true; render(); } else if (App.view === 'tourney') Tourney.update(); }
     else if (m.t === 'replay') Replay.load(m.data);
+    else if (m.t === 'chathist') Chat.setHist(m.msgs); else if (m.t === 'chatmsg') Chat.add(m.m); else if (m.t === 'react') Chat.react(m);
     else if (m.t === 'toast') toast(m.msg, m.kind);
     else if (m.t === 'history') { App.history = m.bids; Hall.onHistory && Hall.onHistory(); }
     else if (m.t === 'kicked' || m.t === 'left') { App.s = null; App.session = null; localStorage.removeItem('ipl-session'); history.replaceState(null, '', '/'); render(); }
@@ -67,9 +68,10 @@ function route(events) {
   if (s.phase === 'lobby') { App.tour = null; App.showTourney = false; App.tourAsked = false; App.wantTourney = false; }
   if (s.hasTournament && !App.tour && !App.tourAsked) { App.tourAsked = true; App.send({ t: 'getTournament' }); }
   if (App.view !== want) { App.view = want; if (want === 'auction') Hall.reset(); buildView(); }
+  if (typeof Chat !== 'undefined') Chat.sync();
   if (want === 'lobby') Lobby.update(); else if (want === 'auction') Hall.update(events); else if (want === 'tourney') Tourney.update(); else Results.update(events);
 }
-function render() { App.view = null; if (App.s) return route([]); App.view = 'home'; buildView(); }
+function render() { App.view = null; if (App.s) return route([]); App.view = 'home'; buildView(); if (typeof Chat !== 'undefined') Chat.sync(); }
 function buildView() {
   const v = App.view, root = $('#app'); document.body.style.removeProperty('--p');
   if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root); else if (v === 'tourney') Tourney.build(root);

@@ -50,6 +50,8 @@ function saveNow() {
   catch (e) { try { fs.writeFileSync(SAVE_FILE, data); } catch (e2) { console.error('save failed', e2.message); } }
 }
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveNow(); process.exit(0); });
+const EMOJI = new Set(['🔥', '😱', '😂', '👏', '😡', '🤑', '🥶', '💀', '🎉', '🙌', '😎', '🤔', '😭', '🤝', '💪', '🏏', '🏆', '🚀', '🤯', '😴', '👀', '🐐', '🤡', '💸', '👑', '🫡', '😏', '🥳', '🙈', '😤', '👎', '❤️']);
+const SFX = new Set(['cheer', 'boo', 'laugh', 'airhorn', 'drum', 'clap']);
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() { let c; do { c = Array.from({ length: 6 }, () => CODE_CH[crypto.randomInt(CODE_CH.length)]).join(''); } while (rooms.has(c)); return c; }
 const memberIdFor = (token) => crypto.createHash('sha256').update('m' + token).digest('hex').slice(0, 8);
@@ -80,7 +82,8 @@ const err = (ws, m, extra) => out(ws, { t: 'error', msg: m, ...extra });
 function broadcast(room, extraEvents) {
   const events = room.drain().concat(extraEvents || []);
   const now = Date.now();
-  for (const [ws, c] of conns) if (c.room === room.code) out(ws, { t: 'state', s: room.snapshot(c.memberId, now), ev: events });
+  const chats = room.drainChat();
+  for (const [ws, c] of conns) if (c.room === room.code) { out(ws, { t: 'state', s: room.snapshot(c.memberId, now), ev: events }); for (const m of chats) out(ws, { t: 'chatmsg', m }); }
   saveSoon();
 }
 function sendCatalog(ws, room) { out(ws, { t: 'catalog', players: room.allPlayers }); }
@@ -107,7 +110,7 @@ wss.on('connection', (ws) => {
 function attach(ws, c, room, memberId) {
   c.room = room.code; c.memberId = memberId;
   const m = room.members[memberId]; m.connected = true;
-  out(ws, { t: 'joined', code: room.code, memberId });
+  out(ws, { t: 'joined', code: room.code, memberId }); out(ws, { t: 'chathist', msgs: room.chat.slice(-80) });
   sendCatalog(ws, room);
   broadcast(room);
 }
@@ -122,7 +125,7 @@ function handle(ws, c, m) {
       const mode = m.mode || 'friends_vs_ai';
       const room = new Room({ code, name: String(m.roomName || 'IPL Auction').slice(0, 40), password: String(m.password || '').slice(0, 30), isPublic: !!m.isPublic, hostId: mid, season: d.season, players: d.players, settings: { mode } });
       applyModePreset(room, mode);
-      room.addMember(m.name, mid);
+      room.addMember(m.name, mid); room.sysChat(`🏏 ${room.members[mid].name} created the room. Share the link and pick your franchises!`);
       rooms.set(code, room); attach(ws, c, room, mid); return;
     }
     case 'join': {
@@ -133,7 +136,7 @@ function handle(ws, c, m) {
       if (!room.members[mid]) {
         if (room.phase !== 'lobby') return err(ws, 'Auction already started - only existing players can reconnect', { fatal: true });
         if (Object.keys(room.members).length >= 30) return err(ws, 'Room is full', { fatal: true });
-        room.addMember(m.name, mid);
+        room.addMember(m.name, mid); room.sysChat(`👋 ${room.members[mid].name} joined the room`);
       } else if (m.name && room.phase === 'lobby') room.members[mid].name = String(m.name).slice(0, 20);
       return attach(ws, c, room, mid);
     }
@@ -163,6 +166,15 @@ function handle(ws, c, m) {
     case 'pass': if (!T) e = 'You do not own a franchise'; else e = room.pass(T); break;
     case 'auto': if (!T) e = 'You do not own a franchise'; else e = room.setAuto(T, m.max); break;
     case 'tournament': e = room.startTournament(mid); break;
+    case 'chat': e = room.sendChat(mid, m.text, m.to); break;
+    case 'mute': e = room.mute(mid, m.memberId, !!m.on); break;
+    case 'react': case 'sfx': {
+      const now = Date.now(); if (!me) return; if (room.muted[mid]) return err(ws, 'The host has muted you');
+      const lim = m.t === 'sfx' ? 2500 : 120; if (me._lastReact && now - me._lastReact[m.t] < lim) return; me._lastReact = me._lastReact || {}; me._lastReact[m.t] = now;
+      const payload = { t: 'react', from: mid, name: me.name, teamId: me.teamId || null };
+      if (m.t === 'sfx') { if (!SFX.has(m.kind)) return; payload.sfx = m.kind; } else { if (!EMOJI.has(m.emoji)) return; payload.emoji = m.emoji; if (m.target && room.teams[m.target]) payload.target = m.target; }
+      for (const [w, x] of conns) if (x.room === room.code) out(w, payload); return;
+    }
     case 'getTournament': return room.tournament ? out(ws, { t: 'tournament', data: room.tournament }) : undefined;
     case 'replay': { const r = room.replay(m.no); return r ? out(ws, { t: 'replay', data: r }) : undefined; }
     case 'history': return out(ws, { t: 'history', bids: room.bidLog });

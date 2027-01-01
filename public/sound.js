@@ -48,6 +48,12 @@ const Sound = (() => {
     sold(big) { if (!ok()) return; const t = ctx.currentTime; const notes = big ? [523, 659, 784, 1047, 1319] : [523, 659, 784, 1047]; notes.forEach((f, i) => { tone(f, t + 0.35 + i * 0.1, 0.5, 'triangle', 0.22); tone(f / 2, t + 0.35 + i * 0.1, 0.6, 'sawtooth', 0.07); }); swell(big ? 1 : 0.7, big ? 6 : 3.5); if (big) cheer(); },
     unsold() { if (!ok()) return; const t = ctx.currentTime; tone(300, t, 0.5, 'sawtooth', 0.15, sfxG, 150); tone(220, t + 0.25, 0.6, 'sawtooth', 0.12, sfxG, 100); },
     cheer, celebrate() { if (!ok()) return; const t = ctx.currentTime; [784, 988, 1175, 1568].forEach((f, i) => tone(f, t + i * 0.07, 0.3, 'triangle', 0.15)); },
+    pop() { if (!ok()) return; const t = ctx.currentTime; tone(520, t, 0.08, 'sine', 0.12, sfxG, 900); },
+    clap() { if (!ok()) return; const t = ctx.currentTime; for (let i = 0; i < 7; i++) noise(t + i * 0.09 + Math.random() * 0.03, 0.06, 1800 + Math.random() * 1200, 0.4, 'bandpass'); swell(0.5, 1.6); },
+    boo() { if (!ok()) return; const t = ctx.currentTime; tone(190, t, 1.3, 'sawtooth', 0.22, sfxG, 120); tone(150, t + 0.05, 1.3, 'sawtooth', 0.16, sfxG, 95); noise(t, 1.2, 500, 0.25, 'lowpass', crowdG); },
+    laugh() { if (!ok()) return; const t = ctx.currentTime; for (let i = 0; i < 6; i++) tone(520 - i * 28 + (i % 2) * 40, t + i * 0.13, 0.11, 'square', 0.1, sfxG, 420 - i * 20); },
+    airhorn() { if (!ok()) return; const t = ctx.currentTime; [0, 0.32, 0.64].forEach((d, i) => { [415, 523, 622].forEach(f => tone(f, t + d, i === 2 ? 0.9 : 0.25, 'sawtooth', 0.13, sfxG)); }); swell(0.8, 2.5); },
+    drum() { if (!ok()) return; const t = ctx.currentTime; for (let i = 0; i < 16; i++) { noise(t + i * 0.07, 0.06, 260, 0.35 + i * 0.02); } tone(90, t + 1.12, 0.5, 'sine', 0.7, sfxG, 50); noise(t + 1.12, 0.3, 2000, 0.5, 'bandpass'); },
     pass() { if (!ok()) return; const t = ctx.currentTime; tone(240, t, 0.12, 'triangle', 0.08); },
   };
   function cheer() { if (!ok()) return; const t = ctx.currentTime; noise(t, 2.5, 1800, 0.35, 'bandpass', crowdG); swell(1, 3); }

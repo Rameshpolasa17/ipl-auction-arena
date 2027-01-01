@@ -28,7 +28,8 @@ const Hall = {
       <div class="bidbar" id="bidbar"><div class="myline" id="myline"></div><button class="bidbtn" id="bidBtn" disabled>BID</button><button class="btn" id="passBtn">Pass</button><button class="btn" id="autoBtn">Auto-bid</button></div>
     </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
     const mk = (t) => { const d = document.createElement('div'); d.className = 'station'; d.id = 'st-' + t.id; d.style.cssText = teamVars(t); d.innerHTML = `<div class="bidtag"></div><div class="owner" data-state="idle">${Art.owner(t)}</div><div class="table"><div class="tn">${Art.logo(t, 20)}<b>${t.id}</b><span class="pv" style="margin-left:auto"></span></div><div class="pbar"><i></i></div><div class="tmeta"><span class="cnt"></span><span class="ovs"></span></div></div>`; return d; };
-    TEAMS.slice(0, 5).forEach(t => $('#rowTop').appendChild(mk(t))); TEAMS.slice(5).forEach(t => $('#rowBot').appendChild(mk(t)));
+    const mk0 = mk; const mk2 = (t) => { const d = mk0(t); d.style.cursor = 'pointer'; d.onclick = (e) => { e.stopPropagation(); if (typeof Chat !== 'undefined') Chat.targetMenu(t.id, d); }; return d; };
+    TEAMS.slice(0, 5).forEach(t => $('#rowTop').appendChild(mk2(t))); TEAMS.slice(5).forEach(t => $('#rowBot').appendChild(mk2(t)));
     $$('#tabs button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.paneKey = ''; $('#side').classList.add('open'); this.panel(); });
     $('#bSheet').onclick = () => { $('#side').classList.toggle('open'); this.paneKey = ''; this.panel(); };
     $('#bSnd').onclick = () => { Sound.setEnabled(!Sound.enabled); this.snd(); }; $('#bMus').onclick = () => { Sound.setMusic(!Sound.music); this.snd(); };
