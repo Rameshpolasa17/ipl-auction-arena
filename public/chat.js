@@ -81,9 +81,14 @@ const Chat = {
   },
 
   // ---- incoming reactions ----
+  // A speech-bubble above a franchise owner's head (their "profile" in the hall) plus a matching owner animation.
+  bubble(teamId, icon, label, ms, anim) {
+    const st = teamId && $('#st-' + teamId); if (!st) return; const b = document.createElement('div'); b.className = 'ebubble'; b.innerHTML = `<span>${icon}</span><small>${esc(label)}</small>`; st.appendChild(b); setTimeout(() => b.remove(), ms || 2400);
+    if (anim && App.view === 'auction' && typeof Hall !== 'undefined') Hall.setAnim(teamId, anim, 1800);
+  },
   react(p) {
-    if (p.sfx) { const k = SFX.find(x => x[0] === p.sfx); if (!this.fxOff) { this.float(k ? k[1] : '🔊', p, null); Sound.init(); (Sound.fx[p.sfx] || Sound.fx.cheer)(); } toast(`${k ? k[1] : '🔊'} ${p.name}: ${k ? k[2] : p.sfx}!`); return; }
-    if (this.fxOff) return; this.float(p.emoji, p, p.target); if (!p.target) Sound.fx.pop();
+    if (p.sfx) { const k = SFX.find(x => x[0] === p.sfx), icon = k ? k[1] : '🔊'; if (!this.fxOff) { this.float(icon, p, null); this.bubble(p.teamId, icon, p.name + ' · ' + (k ? k[2] : p.sfx), 2600, p.sfx === 'boo' ? 'outbid' : 'celebrate'); Sound.init(); (Sound.fx[p.sfx] || Sound.fx.cheer)(); } toast(`${icon} ${p.name}: ${k ? k[2] : p.sfx}!`); return; }
+    if (this.fxOff) return; this.float(p.emoji, p, p.target); if (!p.target) { Sound.fx.pop(); this.bubble(p.teamId, p.emoji, p.name, 2200, EMO_STATE[p.emoji] || 'celebrate'); }
     if (p.target) {
       Sound.fx.pop(); const st = $('#st-' + p.target);
       if (st) { const b = document.createElement('div'); b.className = 'ebubble'; b.innerHTML = `<span>${p.emoji}</span><small>${esc(p.name)}</small>`; st.appendChild(b); setTimeout(() => b.remove(), 2400); }

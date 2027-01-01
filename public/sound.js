@@ -79,8 +79,11 @@ const Sound = (() => {
     if (!enabled || !voiceOn || !('speechSynthesis' in window)) return;
     try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); if (voice) { u.voice = voice; u.lang = voice.lang; } const S = { bid: [1.08, 1.0], going: [0.82, 0.85], sold: [0.9, 1.15], intro: [0.95, 0.95] }[style] || [1, 1]; u.rate = S[0]; u.pitch = S[1]; u.volume = Math.min(1, vol.voice * vol.master); speechSynthesis.speak(u); } catch { /* ignore */ }
   }
+  // Browsers suspend audio until/after a tap (and again when the tab sleeps): resume first, then play, so remote reactions are heard.
+  for (const k of Object.keys(fx)) { const f = fx[k]; fx[k] = (...a) => { if (!ctx) init(); if (ctx && ctx.state === 'suspended') { ctx.resume().then(() => f(...a)).catch(() => {}); return; } return f(...a); }; }
   return {
     init, fx, speak, vol,
+    get state() { return ctx ? ctx.state : 'none'; },
     get enabled() { return enabled; }, get music() { return musicOn; }, get voice() { return voiceOn; },
     setEnabled(v) { enabled = v; localStorage.setItem('ipl-sound', v ? 'on' : 'off'); if (v) { init(); if (musicOn) startMusic(); } else if ('speechSynthesis' in window) speechSynthesis.cancel(); applyVol(); },
     setMusic(v) { musicOn = v; localStorage.setItem('ipl-music', v ? 'on' : 'off'); if (v) { init(); startMusic(); } applyVol(); },

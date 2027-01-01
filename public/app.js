@@ -78,7 +78,8 @@ function buildView() {
   const v = App.view, root = $('#app'); document.body.style.removeProperty('--p');
   if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root); else if (v === 'tourney') Tourney.build(root);
 }
-document.addEventListener('pointerdown', () => Sound.init(), { once: true });
+// Keep the audio engine unlocked: every tap / key press re-checks it (iOS and Chrome suspend audio until a gesture, and again in background tabs).
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => document.addEventListener(ev, () => Sound.init(), { passive: true }));
 
 // ====================================================================== HOME
 const Home = {
