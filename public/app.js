@@ -262,4 +262,5 @@ function parseCSV(txt) {
   return rows.map(r => Object.fromEntries(head.map((h, i) => [h, (r[i] || '').trim()])));
 }
 
-connect();
+// Connect only after every script has run (a fast server reply must not arrive before hall.js / chat.js exist).
+if (document.readyState === 'complete') connect(); else window.addEventListener('load', connect);

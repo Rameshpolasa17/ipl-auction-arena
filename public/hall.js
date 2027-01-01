@@ -15,6 +15,16 @@ function teamStats(t) {
   return { sq, spent, c, os, top, n: sq.length, avg: sq.length ? Math.round(spent / sq.length) : 0, strength };
 }
 
+// Every participating franchise's squad, side by side (used in the hall panel and on the results page).
+const Squads = {
+  html() {
+    const s = App.s, R = s.rules, rows = s.teams.filter(t => t.active !== false).map(t => ({ t, st: teamStats(t) })).sort((a, b) => b.t.score.rating - a.t.score.rating || b.st.spent - a.st.spent);
+    return rows.map(({ t, st }) => { const T = TM[t.id], who = t.memberId ? (s.members.find(m => m.id === t.memberId) || {}).name : 'AI ' + (PERSONA[t.persona] || ''); const mine = t.id === s.me.teamId;
+      return `<div class="card" style="margin-bottom:10px;border-left:4px solid ${T.primary};${mine ? 'box-shadow:0 0 0 1px var(--gold)' : ''}"><div class="row sp"><div class="row">${Art.logo(T, 32)}<div><b>${esc(T.name)}</b>${mine ? ' <span class="chip warn">YOU</span>' : ''}<div class="mut" style="font-size:12px">${esc(who)}</div></div></div><div style="text-align:right"><b class="gold" style="font-size:20px">${t.score.rating}</b><div class="mut" style="font-size:10px">RATING</div></div></div>
+        <div class="mut" style="font-size:12px;margin:4px 0">${fmt(t.purse)} left · ${st.n}/${R.maxSquad} players · overseas ${st.os}/${R.maxOverseas}${t.rtm ? ' · 🃏 RTM ×' + t.rtm : ''}</div>
+        ${st.sq.slice().sort((a, b) => b.price - a.price).map(x => `<div class="pcard"><span style="color:${ROLE_COL[x.p.role]}">●</span><div class="grow"><b>${esc(x.p.name)}</b> <span class="mut">${ROLE[x.p.role]} · ${esc(x.p.cc)}${x.p.overseas ? ' ✈' : ''}</span>${x.retained ? ' <span class="chip">🔒 retained</span>' : ''}</div><b class="gold">${fmt(x.price)}</b></div>`).join('') || '<div class="mut" style="font-size:13px">No players yet</div>'}</div>`; }).join('');
+  },
+};
 const Hall = {
   anim: {}, tab: 'team', viewTeam: null, ledKey: '', ovKey: '', lastSec: -1, ticker: [], raf: 0, lastEvSeq: 0,
   reset() { this.anim = {}; this.ledKey = ''; this.ovKey = ''; this.ticker = []; this.viewTeam = null; },
@@ -26,7 +36,7 @@ const Hall = {
         <div class="stage"><div class="auct" id="auct">${Art.auctioneer()}<div class="say" id="say">Welcome to the auction</div></div><div class="led" id="led"><div id="ledInfo"></div><div class="ticker" id="ticker"></div></div></div>
         <div class="srow" id="rowBot"></div><div class="flashbang" id="flash"></div></div>
       <div class="bidbar" id="bidbar"><div class="myline" id="myline"></div><button class="bidbtn" id="bidBtn" disabled>BID</button><button class="btn" id="passBtn">Pass</button><button class="btn" id="autoBtn">Auto-bid</button><button class="btn" id="bluffBtn" title="Look out of the bidding for a few seconds (3 per auction)">🎭 Bluff</button></div>
-    </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
+    </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['squads', 'Squads'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
     const mk = (t) => { const d = document.createElement('div'); d.className = 'station'; d.id = 'st-' + t.id; d.style.cssText = teamVars(t); d.innerHTML = `<div class="bidtag"></div><div class="owner" data-state="idle">${Art.owner(t)}</div><div class="table"><div class="tn">${Art.logo(t, 20)}<b>${t.id}</b><span class="pv" style="margin-left:auto"></span></div><div class="pbar"><i></i></div><div class="tmeta"><span class="cnt"></span><span class="ovs"></span></div></div>`; return d; };
     const mk0 = mk; const mk2 = (t) => { const d = mk0(t); d.style.cursor = 'pointer'; d.onclick = (e) => { e.stopPropagation(); if (typeof Chat !== 'undefined') Chat.targetMenu(t.id, d); }; return d; };
     // only the franchises that take part are seated (friends' teams; AI teams only when fewer than 2 friends play)
@@ -189,6 +199,7 @@ const Hall = {
       }
       else if (e.e === 'rtm') { Sound.fx.bell(); this.say(`${e.teamId} may use Right to Match!`); Sound.speak(`Right to match. ${TM[e.teamId].name} can match the bid.`, 'going'); }
       else if (e.e === 'pass') { Sound.fx.pass(); }
+      else if (e.e === 'autoskip') toast(`⏭ ${e.n} player${e.n === 1 ? '' : 's'} skipped straight to unsold${e.os ? ' (overseas slots are full)' : ''}`, 'warn');
       else if (e.e === 'pressure') toast('⏱️ Final lots - the clock is faster now!', 'warn');
       else if (e.e === 'bluff') { if (e.teamId === s.me.teamId) toast('🎭 Bluff on: rivals see you as out for a few seconds', 'warn'); else this.setAnim(e.teamId, 'out', e.ms || 4000); }
       else if (e.e === 'fast') { toast('All friends passed - the AI franchises settle this lot instantly', 'warn'); }
@@ -232,7 +243,7 @@ const Hall = {
     if (pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) { if (this.tab === 'pool') this.poolList(); return; }
     const key = this.tab + ':' + s.sales.length + ':' + s.unsold.length + ':' + s.lot.bidder + ':' + s.lot.current + ':' + s.phase + ':' + (this.viewTeam || '') + ':' + s.progress.idx + ':' + s.teams.map(t => t.purse + ':' + t.score.rating).join();
     if (key === this.paneKey && this.tab !== 'snd') return; this.paneKey = key;
-    ({ team: () => this.tabTeam(pane), next: () => this.tabNext(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
+    ({ team: () => this.tabTeam(pane), squads: () => { pane.innerHTML = Squads.html(); }, next: () => this.tabNext(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
   },
   tabTeam(pane) {
     const s = App.s, id = this.viewTeam || s.me.teamId || 'CSK', t = s.teams.find(x => x.id === id), T = TM[id], R = s.rules, st = teamStats(t);
@@ -336,7 +347,7 @@ const Results = {
   build(root) {
     root.innerHTML = `<div class="results"><div class="row sp wrap"><div><h1 style="font-size:clamp(26px,5vw,44px)" class="gold">AUCTION COMPLETE</h1><div class="mut" id="rSub"></div></div><div class="row wrap"><button class="btn" id="rCsv">⬇ Results CSV</button><button class="btn" id="rBids">⬇ All bids CSV</button><button class="btn" id="rPdf">🖨 Save as PDF</button><button class="btn gold" id="rTour">🏏 Play the IPL season</button><button class="btn" id="rTourLive">📺 Live season</button><button class="btn" id="rShare">📤 Share my squad</button><button class="btn red" id="rLobby" style="display:none">Next season (keeps progress)</button><button class="btn" id="rLeave">Leave</button></div></div>
     <div id="rShow" style="margin-top:14px"></div><div class="row wrap" style="margin:10px 0;justify-content:center"><button class="btn sm" id="rPrev">◀ Prev</button><button class="btn sm" id="rAuto">⏸ Auto-play</button><button class="btn sm" id="rNext">Next ▶</button></div>
-    <div id="rFriends"></div><div id="rTourBanner"></div><div id="rExtras"></div><h2 style="margin:18px 0 8px">Awards</h2><div class="awards" id="rAwards"></div><h2 style="margin:18px 0 8px">All ten franchises</h2><div class="rank" id="rRank"></div></div>`;
+    <div id="rFriends"></div><div id="rTourBanner"></div><div id="rExtras"></div><div id="rSquads"></div><h2 style="margin:18px 0 8px">Awards</h2><div class="awards" id="rAwards"></div><h2 style="margin:18px 0 8px">All ten franchises</h2><div class="rank" id="rRank"></div></div>`;
     $('#rCsv').onclick = exportSales; $('#rBids').onclick = () => { Hall.onHistory = () => exportBids(); App.send({ t: 'history' }); }; $('#rPdf').onclick = () => window.print();
     $('#rLeave').onclick = () => App.send({ t: 'leave' }); $('#rLobby').onclick = () => { if (confirm('Start the next season? You return to the lobby; player progression carries over.')) App.send({ t: 'restart' }); };
     $('#rPrev').onclick = () => { this.auto = false; this.go(this.i - 1); }; $('#rNext').onclick = () => { this.auto = false; this.go(this.i + 1); };
@@ -348,6 +359,7 @@ const Results = {
   update() {
     const s = App.s, R = s.results; if (!R) return;
     $('#rLobby').style.display = s.me.isHost ? '' : 'none';
+    { const sq = $('#rSquads'), html = '<h2 style="margin:18px 0 8px">👀 All squads</h2><div class="mgrid">' + Squads.html() + '</div>'; if (sq && sq.dataset.h !== html) { sq.dataset.h = html; sq.innerHTML = html; } }
     if (typeof Extras !== 'undefined') Extras.render();
     const tb = $('#rTour'); tb.textContent = s.hasTournament ? '🏏 Open the season (tournament)' : s.me.isHost ? '🏏 Play the IPL season' : '🏏 Waiting for host to start the season'; tb.disabled = !s.hasTournament && !s.me.isHost;
     const tl = $('#rTourLive'); tl.style.display = !s.hasTournament && s.me.isHost ? '' : 'none'; tl.onclick = () => { App.wantTourney = true; App.send({ t: 'tournament', mode: 'live' }); toast('Starting the live season…'); };
