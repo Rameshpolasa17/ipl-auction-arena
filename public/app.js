@@ -112,7 +112,7 @@ const Home = {
     <p class="disclaimer" style="margin-top:16px">Franchise marks and owner characters are original, franchise-inspired artwork - not official logos or real people. The player pool is the official BCCI 2026 auction list plus well-known IPL stars added from general knowledge (flagged <b>unverified</b> on their cards). Ratings and prices are unofficial game values. Sound is synthesised in your browser.</p></div>`;
     try { this.seasons = await (await fetch(SERVER + '/api/seasons')).json(); } catch { /* offline */ }
     $('#cseason').innerHTML = this.seasons.map(s => `<option value="${s.id}">${esc(s.name)}${s.unofficial ? ' - UNOFFICIAL' : ''}</option>`).join('');
-    if (this.seasons.some(x => x.id === 'top40')) $('#cseason').value = 'top40';
+    if (this.seasons.some(x => x.id === 'top80')) $('#cseason').value = 'top80';
     $('#createGo').onclick = () => { const name = $('#cname').value.trim() || 'Host'; saveName(name); App.send({ t: 'create', name, roomName: $('#crname').value, seasonId: $('#cseason').value, mode: $('#cmode').value, password: $('#cpw').value, isPublic: $('#cpub').value === '1' }); App.pendingPw = $('#cpw').value; };
     $('#join2').onclick = () => { const c = $('#jcode').value.trim().toUpperCase(); if (!c) return toast('Enter a room code', 'err'); const name = $('#jname2').value.trim() || 'Guest'; saveName(name); App.pendingPw = $('#jpw2').value; App.send({ t: 'join', code: c, name, password: $('#jpw2').value }); };
     if ($('#joinGo')) $('#joinGo').onclick = () => { const name = $('#jname').value.trim() || 'Guest'; saveName(name); const pw = $('#jpw') ? $('#jpw').value : ''; App.pendingPw = pw; App.send({ t: 'join', code, name, password: pw }); };

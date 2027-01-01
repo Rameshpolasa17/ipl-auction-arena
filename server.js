@@ -120,7 +120,7 @@ function handle(ws, c, m) {
     case 'hello': { if (typeof m.token !== 'string' || m.token.length < 16) return err(ws, 'bad token'); c.token = m.token; return out(ws, { t: 'hello', memberId: memberIdFor(m.token) }); }
     case 'create': {
       if (!c.token) return err(ws, 'say hello first');
-      const d = loadSeason(m.seasonId || 'top40'); if (!d) return err(ws, 'Unknown season');
+      const d = loadSeason(m.seasonId || 'top80'); if (!d) return err(ws, 'Unknown season');
       const code = newCode(), mid = memberIdFor(c.token);
       const mode = m.mode || 'friends_vs_ai';
       const room = new Room({ code, name: String(m.roomName || 'IPL Auction').slice(0, 40), password: String(m.password || '').slice(0, 30), isPublic: !!m.isPublic, hostId: mid, season: d.season, players: d.players, settings: { mode } });

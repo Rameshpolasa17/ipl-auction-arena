@@ -1,0 +1,72 @@
+{
+  "id": "top80",
+  "name": "Top 80 Current IPL Stars (unofficial game mode)",
+  "playersFile": "top80-current.json",
+  "playersVerified": false,
+  "unofficial": true,
+  "verification": {
+    "rulesVerified": "unofficial",
+    "notes": "Fun mode: 80 currently-playing IPL stars (the top 40 plus 40 more), a subjective selection by Claude from general knowledge - not a stats ranking. Same ₹125 Cr purse, 4-5 players per franchise (max 3 overseas). Unclaimed franchises stay out of the auction unless fewer than 2 friends play. Not an IPL rule set."
+  },
+  "rules": {
+    "currency": "INR",
+    "unit": "lakh",
+    "purse": 12500,
+    "minSquad": 4,
+    "maxSquad": 5,
+    "maxOverseas": 3,
+    "maxOverseasXI": 3,
+    "minBase": 150,
+    "basePrices": [
+      30,
+      40,
+      50,
+      75,
+      100,
+      125,
+      150,
+      200
+    ],
+    "incrementBrackets": [
+      {
+        "below": 100,
+        "step": 5
+      },
+      {
+        "below": 200,
+        "step": 10
+      },
+      {
+        "below": 500,
+        "step": 20
+      },
+      {
+        "below": 100000,
+        "step": 25
+      }
+    ],
+    "retention": {
+      "enabled": false,
+      "note": "Not simulated."
+    },
+    "rtm": {
+      "enabled": false,
+      "note": "Not implemented."
+    },
+    "acceleratedRound": true,
+    "acceleratedNote": "Unsold legends are re-offered once.",
+    "coldLots": false,
+    "hypeMin": 0.45
+  },
+  "settings": {
+    "mode": "friends_vs_ai",
+    "poolSize": 0,
+    "poolBest": false,
+    "bidSeconds": 30,
+    "resetSeconds": 20,
+    "goingSeconds": 3.5,
+    "introSeconds": 6,
+    "soldSeconds": 6,
+    "aiSpeed": 1
+  }
+}
