@@ -273,3 +273,40 @@ label.f{display:block;font-size:12px;color:var(--mut);margin-bottom:4px;font-wei
 
 .srow{grid-template-columns:repeat(var(--cols,5),minmax(0,1fr))}
 .srow:not([style*='--cols']){grid-template-columns:repeat(5,1fr)}
+
+/* ---------- chat v2: roomy panel, message box right under the messages ---------- */
+#chatFab{left:14px;bottom:96px;width:54px;height:54px;font-size:24px;display:flex;align-items:center;justify-content:center;transition:.15s}
+#chatFab.away{opacity:0;pointer-events:none;transform:scale(.6)}
+#chatPanel{left:auto;right:14px;bottom:14px;width:390px;height:min(620px,calc(100dvh - 28px));max-height:none;margin-left:0;background:linear-gradient(180deg,#121832,#0c1120);border:1px solid #3a4677;border-radius:20px;box-shadow:0 24px 70px #000d;z-index:125}
+.chead{padding:12px 14px;background:#0d1226;border-bottom:1px solid var(--line);gap:4px}.ctitle b{font-size:16px;display:block;line-height:1.1}.ctitle small{color:#2ecc71;font-size:11px}
+.chead button{width:34px;height:34px;border-radius:10px;background:#1a2244;font-size:16px;padding:0}.chead button:hover{background:#27336a}
+#cPeople{background:#0f1530;padding:8px 14px}.prow{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:13px}.pdot{width:8px;height:8px;border-radius:50%}
+#cList{padding:14px 12px;gap:3px;background:radial-gradient(400px 200px at 50% 0,#1a2350 0,transparent 70%)}
+.crow{display:flex;gap:8px;align-items:flex-end;margin-top:8px}.crow.mine{justify-content:flex-end}
+.cav{flex:none;width:30px;height:30px;display:flex;align-items:center;justify-content:center}.cav.plain{border-radius:50%;background:#33406b;font-weight:800;font-size:13px}.cav.ghost{visibility:hidden}
+.cbub{max-width:78%;background:#1b2347;border-radius:16px 16px 16px 5px;padding:7px 11px 5px;position:relative}
+.crow.mine .cbub{border-radius:16px 16px 5px 16px;background:linear-gradient(135deg,var(--bc,#2a3a8a),color-mix(in srgb,var(--bc,#2a3a8a) 55%,#0c1120))}
+.cbub.ment{box-shadow:0 0 0 2px var(--gold)}
+.cmeta{display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:2px}.ctm{font:800 9px Arial;background:#ffffff1c;border-radius:6px;padding:1px 5px}.cto{color:var(--gold);font-size:11px}
+.cbody{font-size:15px;line-height:1.35;word-break:break-word}.ctime{font-size:9.5px;color:#ffffff70;text-align:right;margin-top:1px}
+.csys{align-self:center;margin:10px 0 2px;font-size:11.5px;color:#aab3d6;background:#ffffff0d;border-radius:12px;padding:3px 12px;text-align:center;max-width:92%}
+.cempty{margin:auto;text-align:center;color:var(--mut);line-height:1.5}
+#cTools{border-top:1px solid var(--line);background:#0d1226}.ctabs{display:flex;gap:4px;padding:6px 8px 0}.ctabs button{flex:1;background:none;color:var(--mut);font-weight:700;font-size:12px;padding:6px 2px;border-bottom:2px solid transparent}.ctabs button.on{color:var(--gold);border-color:var(--gold)}
+.cpane{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px;max-height:150px;overflow:auto}.cpane button{background:none;font-size:24px;padding:3px;border-radius:10px}.cpane button:hover{background:#ffffff14}
+#cpSfx{grid-template-columns:repeat(3,1fr);gap:6px}#cpSfx button{background:#1a2244;font-size:13px;display:flex;align-items:center;gap:6px;padding:8px;font-weight:700}#cpSfx span{font-size:20px}
+#cpPhr{grid-template-columns:repeat(2,1fr);gap:6px}#cpPhr button{background:#1a2244;font-size:13px;padding:8px;border-radius:12px;text-align:left}
+#cQuick{display:flex;align-items:center;gap:2px;padding:6px 10px 2px;border-top:1px solid var(--line);overflow:visible}#cQuick button{background:none;font-size:21px;padding:2px 5px;border-radius:10px}#cQuick button:hover{background:#ffffff14;transform:scale(1.15)}
+#cQuick select{width:auto;max-width:120px;padding:5px 8px;font-size:12px;border-radius:99px;background:#1a2244}
+#cForm{display:flex;gap:8px;padding:6px 10px calc(10px + env(safe-area-inset-bottom));border:0;align-items:center}
+#cForm input{flex:1;border-radius:99px;padding:12px 16px;font-size:15px;background:#0a0f20;border:1px solid #33406b}
+#cForm button{width:44px;height:44px;flex:none;border-radius:50%;background:#1a2244;font-size:20px;padding:0}#cForm button.on{background:#33406b;transform:rotate(45deg)}
+#cForm .send{background:linear-gradient(180deg,#ffd75e,#e8a91c);color:#1b1300;font-size:18px}
+#reactStrip{left:14px;bottom:160px}
+@media(max-width:1000px){
+ #chatFab{left:8px;bottom:190px;width:48px;height:48px}
+ #chatPanel{left:0;right:0;bottom:0;width:auto;height:72dvh;border-radius:22px 22px 0 0;border-bottom:0}
+ #cForm{padding-bottom:calc(12px + env(safe-area-inset-bottom))}.cpane{grid-template-columns:repeat(8,1fr)}
+}
+@media(max-width:420px){.cpane{grid-template-columns:repeat(6,1fr)}#cpPhr{grid-template-columns:1fr}}
+
+.cpane{max-height:128px}

@@ -4,65 +4,79 @@ const QUICK = ['🔥', '😱', '😂', '👏', '🤑', '💀'];
 const PHRASES = ['Too expensive! 😱', 'Bid bid bid! 🔥', 'Nice pick! 👏', "Don't do it! 🙅", 'Bluffing? 😏', 'Steal of the day! 🤑', "I'm all in! 💸", 'My purse is crying 😭', 'GG! 🤝', 'Who bid that?? 👀', 'Unbelievable! 🤯', 'Sit down, I got this 😎'];
 const SFX = [['cheer', '📣', 'Cheer'], ['clap', '👏', 'Clap'], ['laugh', '😂', 'Laugh'], ['boo', '👎', 'Boo'], ['airhorn', '📯', 'Airhorn'], ['drum', '🥁', 'Drumroll']];
 const EMO_STATE = { '😱': 'outbid', '🤯': 'outbid', '😡': 'sad', '💀': 'sad', '😭': 'sad', '👎': 'sad', '🥶': 'sad', '🤡': 'sad', '😴': 'sad', '🙈': 'outbid' };
+const reEsc = (t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const Chat = {
-  msgs: [], unread: 0, open: false, fxOff: localStorage.getItem('ipl-chatfx') === 'off', people: false, emoOpen: false,
+  msgs: [], unread: 0, open: false, fxOff: localStorage.getItem('ipl-chatfx') === 'off', people: false, tools: false, toolTab: 'emoji',
   init() {
     const d = document.createElement('div'); d.id = 'chatRoot'; d.className = 'hidden';
-    d.innerHTML = `<button id="chatFab" title="Chat &amp; reactions">💬<span id="chatBadge" class="hidden"></span></button>
+    d.innerHTML = `<button id="chatFab" title="Chat &amp; reactions"><span>💬</span><span id="chatBadge" class="hidden"></span></button>
     <div id="reactStrip">${QUICK.map(e => `<button data-e="${e}">${e}</button>`).join('')}</div>
-    <div id="chatPanel" class="hidden"><div class="chead"><b>💬 Room chat</b><span class="grow"></span><button id="cPpl" title="Players">👥</button><button id="cFx" title="Floating emoji &amp; sounds on/off"></button><button id="cClose">✕</button></div>
-      <div id="cPeople" class="hidden"></div><div id="cList"></div>
-      <div id="cSfx">${QUICK.map(e => `<button data-qe="${e}">${e}</button>`).join('')}<span class="mut" style="align-self:center">|</span>${SFX.map(([k, i, n]) => `<button data-sfx="${k}" title="${n}">${i}<small>${n}</small></button>`).join('')}</div>
-      <div id="cPhr">${PHRASES.map(p => `<button>${p}</button>`).join('')}</div>
-      <div id="cEmo" class="hidden">${EMOJIS.map(e => `<button data-ins="${e}">${e}</button>`).join('')}</div>
-      <form id="cForm" autocomplete="off"><select id="cTo" title="Aim at a franchise"></select><button type="button" id="cEmoBtn" title="Emoji">😊</button><input id="cIn" maxlength="240" placeholder="Say something… (@name to mention)"><button class="send">➤</button></form></div>
+    <div id="chatPanel" class="hidden" role="dialog" aria-label="Room chat">
+      <div class="chead"><div class="ctitle"><b>Room chat</b><small id="cOnline"></small></div><span class="grow"></span>
+        <button id="cPpl" title="Who is here">👥</button><button id="cFx" title=""></button><button id="cClose" title="Close">✕</button></div>
+      <div id="cPeople" class="hidden"></div>
+      <div id="cList"></div>
+      <div id="cTools" class="hidden">
+        <div class="ctabs"><button data-tt="emoji" class="on">😊 Emoji</button><button data-tt="sfx">🔊 Sounds</button><button data-tt="phr">⚡ Quick lines</button></div>
+        <div class="cpane" id="cpEmoji">${EMOJIS.map(e => `<button data-ins="${e}">${e}</button>`).join('')}</div>
+        <div class="cpane hidden" id="cpSfx">${SFX.map(([k, i, n]) => `<button data-sfx="${k}"><span>${i}</span>${n}</button>`).join('')}</div>
+        <div class="cpane hidden" id="cpPhr">${PHRASES.map(p => `<button data-ph>${p}</button>`).join('')}</div>
+      </div>
+      <div id="cQuick">${QUICK.map(e => `<button data-qe="${e}">${e}</button>`).join('')}<span class="grow"></span><select id="cTo" title="Aim your message at a franchise"></select></div>
+      <form id="cForm" autocomplete="off"><button type="button" id="cPlus" title="Emoji, sounds, quick lines">＋</button><input id="cIn" maxlength="240" placeholder="Message everyone…  (@name to mention)"><button class="send" title="Send">➤</button></form>
+    </div>
     <div id="fxLayer"></div>`;
     document.body.appendChild(d);
     $('#chatFab').onclick = () => this.toggle(); $('#cClose').onclick = () => this.toggle(false);
     $('#cFx').onclick = () => { this.fxOff = !this.fxOff; localStorage.setItem('ipl-chatfx', this.fxOff ? 'off' : 'on'); this.fxBtn(); };
     $('#cPpl').onclick = () => { this.people = !this.people; this.drawPeople(); };
-    $('#cEmoBtn').onclick = () => $('#cEmo').classList.toggle('hidden');
-    $('#cForm').onsubmit = (e) => { e.preventDefault(); this.send($('#cIn').value); $('#cIn').value = ''; };
-    $$('#cEmo button').forEach(b => b.onclick = () => { const i = $('#cIn'); i.value += b.dataset.ins; i.focus(); });
-    $$('#cPhr button').forEach(b => b.onclick = () => this.send(b.textContent));
-    $$('#cSfx button[data-sfx]').forEach(b => b.onclick = () => App.send({ t: 'sfx', kind: b.dataset.sfx }));
-    $$('#cSfx [data-qe]').forEach(b => b.onclick = () => App.send({ t: 'react', emoji: b.dataset.qe }));
+    $('#cPlus').onclick = () => { this.tools = !this.tools; $('#cTools').classList.toggle('hidden', !this.tools); $('#cPlus').classList.toggle('on', this.tools); this.scroll(true); };
+    $$('#cTools .ctabs button').forEach(b => b.onclick = () => { this.toolTab = b.dataset.tt; $$('#cTools .ctabs button').forEach(x => x.classList.toggle('on', x === b)); $('#cpEmoji').classList.toggle('hidden', b.dataset.tt !== 'emoji'); $('#cpSfx').classList.toggle('hidden', b.dataset.tt !== 'sfx'); $('#cpPhr').classList.toggle('hidden', b.dataset.tt !== 'phr'); });
+    $('#cForm').onsubmit = (e) => { e.preventDefault(); this.send($('#cIn').value); $('#cIn').value = ''; $('#cIn').focus(); };
+    $$('#cpEmoji button').forEach(b => b.onclick = () => { const i = $('#cIn'); i.value += b.dataset.ins; i.focus(); });
+    $$('#cpPhr button').forEach(b => b.onclick = () => this.send(b.textContent));
+    $$('#cpSfx button').forEach(b => b.onclick = () => App.send({ t: 'sfx', kind: b.dataset.sfx }));
+    $$('#cQuick [data-qe]').forEach(b => b.onclick = () => App.send({ t: 'react', emoji: b.dataset.qe }));
     $$('#reactStrip button').forEach(b => b.onclick = () => App.send({ t: 'react', emoji: b.dataset.e }));
     document.addEventListener('click', (e) => { const m = $('#tMenu'); if (m && !m.contains(e.target)) m.remove(); });
+    // keep the message box above the on-screen keyboard on phones
+    if (window.visualViewport) { const fit = () => { const vv = visualViewport, p = $('#chatPanel'); if (!p || !this.open || innerWidth > 1000) { if (p) { p.style.bottom = ''; p.style.height = ''; } return; } p.style.bottom = Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px'; p.style.height = Math.min(vv.height - 12, innerHeight * 0.72) + 'px'; this.scroll(true); }; visualViewport.addEventListener('resize', fit); visualViewport.addEventListener('scroll', fit); this.fit = fit; }
     this.fxBtn();
   },
-  fxBtn() { const b = $('#cFx'); if (b) { b.textContent = this.fxOff ? '🔕' : '🔔'; b.title = this.fxOff ? 'Reactions & sounds muted (click to enable)' : 'Reactions & sounds on (click to mute)'; } },
+  fxBtn() { const b = $('#cFx'); if (b) { b.textContent = this.fxOff ? '🔕' : '🔔'; b.title = this.fxOff ? 'Floating emoji & sounds are OFF (click to enable)' : 'Floating emoji & sounds are ON (click to mute)'; } },
   sync() { // show the dock only inside a room
     const root = $('#chatRoot'); if (!root) return; const inRoom = !!(App.s && App.s.me); root.classList.toggle('hidden', !inRoom); if (!inRoom) { this.msgs = []; this.unread = 0; this.toggle(false); return; }
-    const to = $('#cTo'); const opts = '<option value="">→ everyone</option>' + TEAMS.filter(t => (App.s.teams.find(x => x.id === t.id) || {}).active !== false).map(t => `<option value="${t.id}">→ ${t.id}</option>`).join(''); const sig = App.s.teams.filter(x => x.active !== false).length; if (to.dataset.built !== String(sig)) { to.innerHTML = opts; to.dataset.built = String(sig); }
-    if (this.open) { this.drawPeople(); }
+    const to = $('#cTo'); const opts = '<option value="">To everyone</option>' + TEAMS.filter(t => (App.s.teams.find(x => x.id === t.id) || {}).active !== false).map(t => `<option value="${t.id}">To ${t.id}</option>`).join(''); const sig = App.s.teams.filter(x => x.active !== false).length; if (to.dataset.built !== String(sig)) { to.innerHTML = opts; to.dataset.built = String(sig); }
+    $('#cOnline').textContent = `${App.s.members.filter(m => m.connected).length} online`; if (this.open && this.people) this.drawPeople();
   },
-  toggle(v) { this.open = v === undefined ? !this.open : v; const p = $('#chatPanel'); if (!p) return; p.classList.toggle('hidden', !this.open); if (this.open) { this.unread = 0; this.badge(); this.draw(); setTimeout(() => $('#cIn') && $('#cIn').focus(), 50); } },
+  toggle(v) { this.open = v === undefined ? !this.open : v; const p = $('#chatPanel'); if (!p) return; p.classList.toggle('hidden', !this.open); $('#chatFab').classList.toggle('away', this.open); document.body.classList.toggle('chat-open', this.open); if (this.open) { this.unread = 0; this.badge(); this.draw(true); setTimeout(() => { $('#cIn') && $('#cIn').focus({ preventScroll: true }); if (this.fit) this.fit(); }, 60); } else { p.style.bottom = ''; p.style.height = ''; } },
   badge() { const b = $('#chatBadge'); if (!b) return; b.textContent = this.unread > 9 ? '9+' : this.unread; b.classList.toggle('hidden', !this.unread); },
   send(text) { text = (text || '').trim(); if (!text) return; App.send({ t: 'chat', text, to: $('#cTo').value || null }); },
-  setHist(msgs) { this.msgs = msgs || []; this.draw(); },
+  setHist(msgs) { this.msgs = msgs || []; this.draw(true); },
   add(m) {
-    this.msgs.push(m); if (this.msgs.length > 200) this.msgs.shift(); const me = App.s && App.s.me, mine = me && m.from === me.id;
-    const mention = m.k === 'msg' && !mine && App.s && new RegExp('@' + (((App.s.members.find(x => x.id === me.id) || {}).name || '§')).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(m.text);
-    if (this.open) this.draw(); else if (m.k === 'msg' && !mine) { this.unread++; this.badge(); if (!this.fxOff) Sound.fx.pop(); }
+    this.msgs.push(m); if (this.msgs.length > 200) this.msgs.shift(); const me = App.s && App.s.me, mine = me && m.from === me.id, myName = me && ((App.s.members.find(x => x.id === me.id) || {}).name || '');
+    const mention = m.k === 'msg' && !mine && myName && new RegExp('@' + reEsc(myName), 'i').test(m.text);
+    if (this.open) { this.draw(); if (m.k === 'msg' && !mine && !this.fxOff) Sound.fx.pop(); } else if (m.k === 'msg' && !mine) { this.unread++; this.badge(); if (!this.fxOff) Sound.fx.pop(); }
     if (mention) { toast(`💬 ${m.name} mentioned you: ${m.text.slice(0, 60)}`); if (!this.fxOff) Sound.fx.bell(); }
-    if (m.k === 'msg' && !this.fxOff && this.open && !mine) Sound.fx.pop();
   },
-  draw() {
-    const l = $('#cList'); if (!l) return; const me = App.s && App.s.me && App.s.me.id, myName = App.s && ((App.s.members.find(x => x.id === me) || {}).name || '');
-    const atBottom = l.scrollHeight - l.scrollTop - l.clientHeight < 60;
+  scroll(force) { const l = $('#cList'); if (l && (force || l.scrollHeight - l.scrollTop - l.clientHeight < 90)) l.scrollTop = l.scrollHeight; },
+  avatar(m) { const T = m.teamId && TM[m.teamId]; return T ? `<span class="cav">${Art.logo(T, 30)}</span>` : `<span class="cav plain">${esc((m.name || '?')[0].toUpperCase())}</span>`; },
+  draw(force) {
+    const l = $('#cList'); if (!l) return; const me = App.s && App.s.me && App.s.me.id, myName = App.s ? ((App.s.members.find(x => x.id === me) || {}).name || '') : '';
+    const wasBottom = l.scrollHeight - l.scrollTop - l.clientHeight < 90; let lastFrom = null;
     l.innerHTML = this.msgs.map(m => {
-      if (m.k === 'sys') return `<div class="csys">${esc(m.text)}</div>`;
-      const T = m.teamId && TM[m.teamId], mine = m.from === me, ment = myName && !mine && new RegExp('@' + myName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i').test(m.text);
+      if (m.k === 'sys') { lastFrom = null; return `<div class="csys">${esc(m.text)}</div>`; }
+      const T = m.teamId && TM[m.teamId], mine = m.from === me, first = lastFrom !== m.from; lastFrom = m.from;
+      const ment = myName && !mine && new RegExp('@' + reEsc(myName), 'i').test(m.text);
       const txt = esc(m.text).replace(/@([\w]+)/g, '<b class="cment">@$1</b>'), time = new Date(m.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      return `<div class="cmsg ${mine ? 'mine' : ''} ${ment ? 'ment' : ''}"><div class="cmeta"><span class="cname" style="${T ? `background:${T.primary};color:${T.ink}` : ''}">${esc(m.name)}${T ? ' · ' + m.teamId : ''}</span>${m.to ? `<span class="mut">→ ${m.to}</span>` : ''}<span class="mut">${time}</span></div><div class="cbody">${txt}</div></div>`;
-    }).join('') || '<div class="mut" style="padding:10px">No messages yet. Say hi, or tap an owner in the hall to send them an emoji!</div>';
-    if (atBottom || this.justOpened !== this.open) l.scrollTop = l.scrollHeight; this.justOpened = this.open;
+      return `<div class="crow ${mine ? 'mine' : ''}">${mine ? '' : (first ? this.avatar(m) : '<span class="cav ghost"></span>')}<div class="cbub ${ment ? 'ment' : ''}" ${mine && T ? `style="--bc:${T.primary}"` : ''}>${first && !mine ? `<div class="cmeta"><b style="${T ? `color:${T.accent}` : ''}">${esc(m.name)}</b>${T ? `<span class="ctm">${m.teamId}</span>` : ''}${m.to ? `<span class="cto">→ ${m.to}</span>` : ''}</div>` : (m.to ? `<div class="cmeta"><span class="cto">→ ${m.to}</span></div>` : '')}<div class="cbody">${txt}</div><div class="ctime">${time}</div></div></div>`;
+    }).join('') || '<div class="cempty"><div style="font-size:40px">💬</div>No messages yet.<br>Say hi, or tap an owner in the hall to send them an emoji!</div>';
+    if (force || wasBottom) l.scrollTop = l.scrollHeight;
   },
   drawPeople() {
     const box = $('#cPeople'); if (!box) return; box.classList.toggle('hidden', !this.people); if (!this.people || !App.s) return; const s = App.s, host = s.me.isHost;
-    box.innerHTML = s.members.map(m => `<div class="row sp" style="padding:3px 0"><span><span style="color:${m.connected ? '#2ecc71' : '#777'}">●</span> <b>${esc(m.name)}</b> ${m.id === s.hostId ? '<span class="chip warn">HOST</span>' : ''}<span class="mut" style="font-size:11px"> ${m.teamId || ''}</span>${m.muted ? ' <span class="chip bad">muted</span>' : ''}</span>${host && m.id !== s.me.id ? `<button class="btn sm" data-mute="${m.id}" data-on="${m.muted ? 0 : 1}">${m.muted ? '🔊 Unmute' : '🔇 Mute'}</button>` : ''}</div>`).join('');
+    box.innerHTML = s.members.map(m => `<div class="prow"><span class="pdot" style="background:${m.connected ? '#2ecc71' : '#666'}"></span><b>${esc(m.name)}</b>${m.id === s.hostId ? '<span class="chip warn">HOST</span>' : ''}<span class="mut" style="font-size:11px">${m.teamId || ''}</span>${m.muted ? '<span class="chip bad">muted</span>' : ''}<span class="grow"></span>${host && m.id !== s.me.id ? `<button class="btn sm" data-mute="${m.id}" data-on="${m.muted ? 0 : 1}">${m.muted ? '🔊 Unmute' : '🔇 Mute'}</button>` : ''}</div>`).join('');
     $$('[data-mute]', box).forEach(b => b.onclick = () => App.send({ t: 'mute', memberId: b.dataset.mute, on: b.dataset.on === '1' }));
   },
 
