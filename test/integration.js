@@ -45,7 +45,7 @@ async function until(fn, ms, label) { const t = Date.now(); while (Date.now() - 
   ok(host.state.teams.find(t => t.id === 'RCB').memberId === f2.state.me.id, 'host assigned RCB to Friend2');
   f1.send({ t: 'settings', settings: { mode: 'custom' } }); await sleep(200);
   ok(f1.errors.includes('Only the host can change settings'), 'non-host cannot change settings');
-  host.send({ t: 'settings', settings: { mode: 'custom', poolSize: 10, useAI: true, bidSeconds: 6, resetSeconds: 3, introSeconds: 1, soldSeconds: 1, goingSeconds: 0.5, aiSpeed: 8, purseCr: 60, minSquad: 3, maxSquad: 6, maxOverseas: 3 } }); await sleep(300);
+  host.send({ t: 'settings', settings: { mode: 'custom', poolSize: 10, useAI: true, mystery: 0, bidSeconds: 6, resetSeconds: 3, introSeconds: 1, soldSeconds: 1, goingSeconds: 0.5, aiSpeed: 8, purseCr: 60, minSquad: 3, maxSquad: 6, maxOverseas: 3 } }); await sleep(300);
   ok(host.state.customDiffs.includes('purse'), 'custom rules flagged unofficial: ' + host.state.customDiffs.join(','));
   f1.send({ t: 'start' }); await sleep(200);
   ok(f1.errors.includes('Only the host can start'), 'non-host cannot start');

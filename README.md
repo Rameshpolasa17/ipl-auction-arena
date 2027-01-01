@@ -54,3 +54,10 @@ Also new: **Up next** tab (upcoming lots with ★ for what your squad needs), **
 
 ## Friends-only auction & season
 Only the franchises friends picked take part: unclaimed teams are not seated in the hall, do not bid and are not in the season. If fewer than 2 friends play, AI franchises join so there is someone to bid against (host can force Always/Never in the lobby). The season (`lib/tournament.js`) is played between those friends' franchises only: 2 friends = first to 4 wins, 3 = league + final, 4+ = league + IPL playoffs. Each XI is completed with that franchise's own **IPL 2025 players** (`iplTeams`; BCCI list for released players, general knowledge for retained stars - unverified), then batting order follows each player's usual slot (`lib/battingOrder.js`, e.g. Dhoni #7, Narine opener). The player pool is current IPL players only (BCCI 2026 list + retained stars with an IPL 2025 team); "Top 40" mode is a subjective top 40 of current stars. `node test/friends.js` covers it.
+
+## More features
+* **Player photos:** fetched in the browser from Wikipedia (free-licensed images), accepted only when the page describes a cricketer; cached in localStorage; initials when none exists.
+* **Auction extras:** steal/overpay badge + fair-value estimate (`public/market.js`), faster clock in the final 20% of lots, 🎭 bluff button (3 per auction), mystery lots (player hidden until the hammer), 🔒 retentions and 🃏 Right-to-Match cards (host enables in the lobby; RTM uses each player's IPL 2025 franchise).
+* **Trade desk:** after the auction friends swap players (and cash); each offer shows the squad-rating impact; only the other friend can accept.
+* **Season depth:** game plan (pick your XI from squad + 2025 players, captain, attack/balanced/defend), player form swings, injuries with bench cover, rain-shortened matches, predictions league, **live season** (host starts matches; everyone watches the same ball-by-ball), progression into the next season, trophy room and shareable result/squad cards, optional commentary voice.
+* Tests: `npm test` runs every end-to-end file (`scripts/test-all.js`).

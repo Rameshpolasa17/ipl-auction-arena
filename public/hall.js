@@ -25,7 +25,7 @@ const Hall = {
       <div class="hall" id="hall"><div class="crowd"></div><div class="srow" id="rowTop"></div>
         <div class="stage"><div class="auct" id="auct">${Art.auctioneer()}<div class="say" id="say">Welcome to the auction</div></div><div class="led" id="led"><div id="ledInfo"></div><div class="ticker" id="ticker"></div></div></div>
         <div class="srow" id="rowBot"></div><div class="flashbang" id="flash"></div></div>
-      <div class="bidbar" id="bidbar"><div class="myline" id="myline"></div><button class="bidbtn" id="bidBtn" disabled>BID</button><button class="btn" id="passBtn">Pass</button><button class="btn" id="autoBtn">Auto-bid</button></div>
+      <div class="bidbar" id="bidbar"><div class="myline" id="myline"></div><button class="bidbtn" id="bidBtn" disabled>BID</button><button class="btn" id="passBtn">Pass</button><button class="btn" id="autoBtn">Auto-bid</button><button class="btn" id="bluffBtn" title="Look out of the bidding for a few seconds (3 per auction)">🎭 Bluff</button></div>
     </div><aside class="side" id="side"><div class="tabs" id="tabs">${[['team', 'My Team'], ['next', 'Up next'], ['board', 'Leaderboard'], ['hist', 'History'], ['pool', 'Players'], ['rules', 'Rules'], ['snd', 'Sound']].map(([k, v]) => `<button data-tab="${k}">${v}</button>`).join('')}</div><div class="pane" id="pane"></div></aside></div>`;
     const mk = (t) => { const d = document.createElement('div'); d.className = 'station'; d.id = 'st-' + t.id; d.style.cssText = teamVars(t); d.innerHTML = `<div class="bidtag"></div><div class="owner" data-state="idle">${Art.owner(t)}</div><div class="table"><div class="tn">${Art.logo(t, 20)}<b>${t.id}</b><span class="pv" style="margin-left:auto"></span></div><div class="pbar"><i></i></div><div class="tmeta"><span class="cnt"></span><span class="ovs"></span></div></div>`; return d; };
     const mk0 = mk; const mk2 = (t) => { const d = mk0(t); d.style.cursor = 'pointer'; d.onclick = (e) => { e.stopPropagation(); if (typeof Chat !== 'undefined') Chat.targetMenu(t.id, d); }; return d; };
@@ -36,7 +36,7 @@ const Hall = {
     $$('#tabs button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.paneKey = ''; $('#side').classList.add('open'); this.panel(); });
     $('#bSheet').onclick = () => { $('#side').classList.toggle('open'); this.paneKey = ''; this.panel(); };
     $('#bSnd').onclick = () => { Sound.setEnabled(!Sound.enabled); this.snd(); }; $('#bMus').onclick = () => { Sound.setMusic(!Sound.music); this.snd(); };
-    $('#bidBtn').onclick = () => this.bid(); $('#passBtn').onclick = () => App.send({ t: 'pass' }); $('#autoBtn').onclick = () => this.autoPop();
+    $('#bidBtn').onclick = () => this.bid(); $('#passBtn').onclick = () => App.send({ t: 'pass' }); $('#autoBtn').onclick = () => this.autoPop(); $('#bluffBtn').onclick = () => App.send({ t: 'bluff' });
     $('#hall').onclick = (e) => { if (window.innerWidth <= 1000) $('#side').classList.remove('open'); };
     document.onkeydown = (e) => { if (App.view !== 'auction' || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return; if (e.code === 'Space' || e.key === 'b') { e.preventDefault(); this.bid(); } };
     this.snd(); this.paneKey = ''; cancelAnimationFrame(this.raf); const loop = () => { this.frame(); this.raf = requestAnimationFrame(loop); }; loop();
@@ -49,10 +49,10 @@ const Hall = {
     const s = App.s, l = s.lot, me = s.me, T = s.teams.find(t => t.id === me.teamId);
     if (!T) return { can: false, why: 'Spectating - no franchise' };
     if (s.paused) return { can: false, why: 'Auction paused' };
-    if (s.phase !== 'bidding') return { can: false, why: s.phase === 'intro' ? 'Player entering…' : 'Next player coming…' };
+    if (s.phase !== 'bidding') return { can: false, why: s.phase === 'intro' ? 'Player entering…' : s.phase === 'rtm' ? '🃏 Right-to-Match decision…' : 'Next player coming…' };
     if (l.bidder === T.id) return { can: false, why: 'You hold the highest bid' };
     if (l.passed.includes(T.id)) return { can: false, why: 'You passed on this player' };
-    const p = App.byId[l.pid], st = teamStats(T), R = s.rules;
+    const p = l.pid ? App.byId[l.pid] : l.hint, st = teamStats(T), R = s.rules;
     if (st.n >= R.maxSquad) return { can: false, why: 'Squad is full' };
     if (p.overseas && st.os >= R.maxOverseas) return { can: false, why: `Overseas limit (${R.maxOverseas}) reached` };
     if (l.next > T.purse) return { can: false, why: 'Not enough purse' };
@@ -78,7 +78,7 @@ const Hall = {
     $('#tUnoff').innerHTML = s.customDiffs.length || s.season.unofficial ? '<span class="chip warn">UNOFFICIAL RULES</span>' : (s.season.playersVerified ? '' : '<span class="chip warn">DEMO PLAYER DATA</span>');
     const hb = $('#hostbar'); if (me.isHost) { hb.innerHTML = `<button class="btn sm" id="hPause">${s.paused ? '▶ Resume' : '⏸ Pause'}</button><button class="btn sm" id="hSkip" ${s.phase === 'bidding' && !l.bidder ? '' : 'disabled'}>⏭ Skip</button><button class="btn sm red" id="hEnd">End</button>`; $('#hPause').onclick = () => App.send({ t: s.paused ? 'resume' : 'pause' }); $('#hSkip').onclick = () => App.send({ t: 'skip' }); $('#hEnd').onclick = () => { if (confirm('End the auction now and show results?')) App.send({ t: 'end' }); }; } else hb.innerHTML = '';
     this.stations();
-    const key = l.no + ':' + l.round; if (key !== this.ledKey) { this.ledKey = key; this.renderPlayer(); }
+    const key = l.no + ':' + l.round + ':' + (l.mystery ? 1 : 0); if (key !== this.ledKey) { this.ledKey = key; this.renderPlayer(); }
     this.processEvents(events);
     this.overlays();
     this.bidbar();
@@ -108,19 +108,35 @@ const Hall = {
   setAnim(id, state, ms) { this.anim[id] = { state, until: Date.now() + ms }; const el = $('#st-' + id); if (el) el.querySelector('.owner').dataset.state = state; setTimeout(() => { if (App.view === 'auction' && App.s) this.stations(); }, ms + 30); },
 
   renderPlayer() {
-    const s = App.s, l = s.lot, p = App.byId[l.pid]; if (!p) return;
+    const s = App.s, l = s.lot; if (l.mystery) return this.renderMystery(); const p = App.byId[l.pid]; if (!p) return;
     const [fx, label] = playerFx(p);
     const stats = p.stats ? Object.entries(p.stats).map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`).join(' · ') : `<span title="Only the fields printed in the BCCI list are shown; career statistics are not in it">${p.verified === false ? 'Stats: not in dataset (added player)' : 'IPL 2025: did not play'}</span>`;
     $('#ledInfo').className = 'fx-' + fx;
-    $('#ledInfo').innerHTML = `<div class="pl"><div class="pic">${p.photo ? `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">` : `<span>${initials(p.name)}</span>`}</div>
+    $('#ledInfo').innerHTML = `<div class="pl"><div class="pic" data-pid="${p.id}">${Photos.html(p, initials(p.name))}</div>
       <div style="min-width:0"><div class="row wrap" style="gap:6px;margin-bottom:3px">${label ? `<span class="chip" style="color:var(--fx);border-color:var(--fx)">${label}</span>` : ''}<span class="chip">Lot ${l.no}${l.round === 2 ? ' · 2nd round' : ''}</span></div><h2>${esc(p.name)}</h2>
       <div class="sub"><span class="chip">${p.flag || ''} ${esc(p.country)}</span><span class="chip" style="color:${ROLE_COL[p.role]}">${ROLE[p.role]}</span><span class="chip ${p.capped ? '' : 'good'}">${p.capped ? 'Capped' : 'Uncapped'}</span>${p.overseas ? '<span class="chip warn">Overseas</span>' : ''}${p.verified === false ? '<span class="chip warn" title="Added from general knowledge, not on the BCCI list">Unverified data</span>' : ''}</div>
       <div class="stats">${esc(p.batting || '')}${p.bowling ? ' · bowls ' + esc(p.bowling) : ''} · Base <b class="gold">${fmt(l.base)}</b> · <span title="Game rating derived from reserve price - not an official ranking">${stars(p.tier)}</span><br>${stats}</div></div>
-      <div class="cur"><div class="lbl" id="curLbl">Base price</div><div class="amt" id="curAmt">${fmt(l.base)}</div><div class="holder" id="holder"></div></div></div>
+      <div class="cur"><div class="lbl" id="curLbl">Base price</div><div class="amt" id="curAmt">${fmt(l.base)}</div><div class="holder" id="holder"></div><div class="fairtag" id="fairTag"></div></div></div>
       <div class="timer" id="timer"><i></i></div><div class="tnum" id="tnum"></div><div class="goingtag" id="going"></div>`;
+    this.lastAmt = null; Photos.hydrate(p);
+    // warm the cache for the next few lots
+    Photos.preload((s.upcoming || []).slice(0, 5).map(id => App.byId[id]));
+  },
+  // Steal / overpay badge: compares the price with what this room would typically pay for the player (estimate, not advice).
+  fair() {
+    const s = App.s, l = s.lot, p = l && l.pid && App.byId[l.pid], el = $('#fairTag'); if (!el || !p || typeof Market === 'undefined') return;
+    const fp = Market.fairPrice(p, s.rules), cur = l.bidder ? l.current : 0; let badge = '';
+    if (l.bidder && cur < fp * 0.6) badge = '<span class="fbadge steal">🔥 STEAL</span>'; else if (l.bidder && cur > fp * 1.4) badge = '<span class="fbadge over">💸 OVERPAY</span>'; else if (l.bidder && cur >= fp * 0.6) badge = '<span class="fbadge fair">✅ Fair</span>';
+    el.innerHTML = `${badge}<span class="mut" style="font-size:11px">Fair value ≈ ${fmt(fp)}</span>`;
+  },
+  renderMystery() {
+    const l = App.s.lot, h = l.hint || {};
+    $('#ledInfo').className = 'fx-marquee';
+    $('#ledInfo').innerHTML = `<div class="pl"><div class="pic"><span>?</span></div><div style="min-width:0"><div class="row wrap" style="gap:6px;margin-bottom:3px"><span class="chip" style="color:var(--fx);border-color:var(--fx)">🎭 MYSTERY PLAYER</span><span class="chip">Lot ${l.no}</span></div><h2>??? ??? ???</h2><div class="sub"><span class="chip">${esc(h.country || '')}</span><span class="chip" style="color:${ROLE_COL[h.role]}">${ROLE[h.role] || ''}</span><span class="chip ${h.capped ? '' : 'good'}">${h.capped ? 'Capped' : 'Uncapped'}</span>${h.overseas ? '<span class="chip warn">Overseas</span>' : ''}</div><div class="stats">Name, photo and stats are revealed when the hammer falls · Base <b class="gold">${fmt(l.base)}</b></div></div><div class="cur"><div class="lbl" id="curLbl">Base price</div><div class="amt" id="curAmt">${fmt(l.base)}</div><div class="holder" id="holder"></div></div></div><div class="timer" id="timer"><i></i></div><div class="tnum" id="tnum"></div><div class="goingtag" id="going"></div>`;
     this.lastAmt = null;
   },
   frame() {
+    { const rc = $('#rtmClock'); if (rc && App.s.lot && App.s.lot.rtm) rc.textContent = `${Math.max(0, Math.ceil((App.s.lot.rtm.until - (Date.now() + App.offset)) / 1000))}s to decide`; }
     if (App.view !== 'auction' || !App.s || !App.s.lot) return; const s = App.s, l = s.lot; const timer = $('#timer'); if (!timer) return;
     const now = Date.now() + App.offset; let rem = 0, total = 1;
     if (s.phase === 'bidding') { rem = (s.paused ? l.endsAt - s.now : l.endsAt - now); total = Math.max(s.settings.bidSeconds, s.settings.resetSeconds) * 1000; }
@@ -129,20 +145,27 @@ const Hall = {
     const sec = Math.ceil(rem / 1000); const tn = $('#tnum'); if (tn) tn.textContent = s.phase === 'bidding' ? (s.paused ? '⏸' : Math.max(0, sec)) : '';
     if (s.phase === 'bidding' && !s.paused && sec !== this.lastSec) { if (sec <= 3 && sec > 0) Sound.fx.tick(); } this.lastSec = sec;
     // current bid display
-    const amt = $('#curAmt'); if (amt && this.lastAmt !== l.current) { amt.textContent = fmt(l.bidder ? l.current : l.base); $('#curLbl').textContent = l.bidder ? 'Current bid' : 'Base price'; if (this.lastAmt !== null) { amt.classList.remove('bump'); void amt.offsetWidth; amt.classList.add('bump'); } this.lastAmt = l.current; const h = $('#holder'); if (h) { const T = l.bidder && TM[l.bidder]; h.innerHTML = T ? `${Art.logo(T, 30)}<span style="color:${T.accent}">${esc(T.name)}</span>` : '<span class="mut">No bids yet</span>'; } }
+    const amt = $('#curAmt'); if (amt && this.lastAmt !== l.current) { amt.textContent = fmt(l.bidder ? l.current : l.base); $('#curLbl').textContent = l.bidder ? 'Current bid' : 'Base price'; if (this.lastAmt !== null) { amt.classList.remove('bump'); void amt.offsetWidth; amt.classList.add('bump'); } this.lastAmt = l.current; this.fair(); const h = $('#holder'); if (h) { const T = l.bidder && TM[l.bidder]; h.innerHTML = T ? `${Art.logo(T, 30)}<span style="color:${T.accent}">${esc(T.name)}</span>` : '<span class="mut">No bids yet</span>'; } }
   },
 
   overlays() {
-    const s = App.s, l = s.lot, led = $('#led'), p = App.byId[l.pid]; const k = s.phase + ':' + l.no + ':' + l.round; if (k === this.ovKey) return; this.ovKey = k;
+    const s = App.s, l = s.lot, led = $('#led'), p = l.pid ? App.byId[l.pid] : null; const k = s.phase + ':' + l.no + ':' + l.round; if (k === this.ovKey) return; this.ovKey = k;
     $$('.intro-cover,.sold-cover,.dim', $('#hall')).forEach(e => e.remove());
-    const [fx] = playerFx(p);
-    if (s.phase === 'intro') {
-      const d = document.createElement('div'); d.className = 'intro-cover fx-' + fx; d.innerHTML = `<div class="pl" style="display:block"><div class="pic" style="margin:0 auto 8px">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : `<span>${initials(p.name)}</span>`}</div></div><div class="chip" style="color:var(--fx);border-color:var(--fx)">${playerFx(p)[1] || 'NEXT UP'}</div><div class="big">${esc(p.name)}</div><div style="margin-top:6px;font-size:18px">${p.flag || ''} ${esc(p.country)} · ${ROLE[p.role]}</div><div class="gold" style="font:900 22px Arial Black;margin-top:6px">Base ${fmt(l.base)}</div>`;
-      led.appendChild(d); const dim = document.createElement('div'); dim.className = 'dim'; $('#hall').appendChild(dim); $('#hall').insertBefore(dim, $('#hall').firstChild.nextSibling); dim.style.zIndex = 1;
+    const [fx] = p ? playerFx(p) : ['marquee'];
+    if (s.phase === 'intro' && !p) {
+      const h = l.hint || {}, d = document.createElement('div'); d.className = 'intro-cover fx-marquee'; d.innerHTML = `<div class="pl" style="display:block"><div class="pic" style="margin:0 auto 8px"><span>?</span></div></div><div class="chip" style="color:var(--fx);border-color:var(--fx)">🎭 MYSTERY PLAYER</div><div class="big">??? ???</div><div style="margin-top:6px;font-size:18px">${esc(h.country || '')} · ${ROLE[h.role] || ''}</div><div class="gold" style="font:900 22px Arial Black;margin-top:6px">Base ${fmt(l.base)}</div>`;
+      led.appendChild(d); const dim = document.createElement('div'); dim.className = 'dim'; $('#hall').appendChild(dim); dim.style.zIndex = 1;
+    } else if (s.phase === 'intro') {
+      const d = document.createElement('div'); d.className = 'intro-cover fx-' + fx; d.innerHTML = `<div class="pl" style="display:block"><div class="pic" data-pid="${p.id}" style="margin:0 auto 8px">${Photos.html(p, initials(p.name))}</div></div><div class="chip" style="color:var(--fx);border-color:var(--fx)">${playerFx(p)[1] || 'NEXT UP'}</div><div class="big">${esc(p.name)}</div><div style="margin-top:6px;font-size:18px">${p.flag || ''} ${esc(p.country)} · ${ROLE[p.role]}</div><div class="gold" style="font:900 22px Arial Black;margin-top:6px">Base ${fmt(l.base)}</div>`;
+      led.appendChild(d); Photos.hydrate(p); const dim = document.createElement('div'); dim.className = 'dim'; $('#hall').appendChild(dim); $('#hall').insertBefore(dim, $('#hall').firstChild.nextSibling); dim.style.zIndex = 1;
+    } else if (s.phase === 'rtm') {
+      const T = TM[l.rtm.team], W = TM[l.rtm.winner], mine = s.me.teamId === l.rtm.team, d = document.createElement('div'); d.className = 'intro-cover fx-marquee'; d.style.cssText = teamVars(T);
+      d.innerHTML = `<div class="chip" style="color:var(--gold);border-color:var(--gold)">🃏 RIGHT TO MATCH</div><div class="big" style="font-size:clamp(20px,4vw,40px)">${esc(p.name)}</div><div style="margin:6px 0">${W.id} won the bid at <b class="gold">${fmt(l.rtm.price)}</b></div><div class="row" style="justify-content:center">${Art.logo(T, 44)}<b>${T.name} may match it</b></div><div class="mut" id="rtmClock" style="margin-top:6px"></div>${mine ? `<div class="row" style="justify-content:center;margin-top:10px"><button class="btn gold" id="rtmUse">Use RTM - sign him for ${fmt(l.rtm.price)}</button><button class="btn" id="rtmNo">Let him go</button></div>` : ''}`;
+      led.appendChild(d); if (mine) { $('#rtmUse').onclick = () => App.send({ t: 'rtm', use: true }); $('#rtmNo').onclick = () => App.send({ t: 'rtm', use: false }); }
     } else if (s.phase === 'sold') {
       const sale = s.sales[s.sales.length - 1], T = TM[l.bidder];
       const d = document.createElement('div'); d.className = 'sold-cover'; d.style.cssText = teamVars(T);
-      d.innerHTML = `<div>${Art.jersey(T, p.name, 130)}<div style="font-weight:800;margin-top:4px">${esc(p.name)}</div></div><div><div class="stamp">SOLD!</div><div class="row" style="justify-content:center;margin-top:6px">${Art.logo(T, 52)}<div style="text-align:left"><div style="font:900 20px Arial Black">${esc(T.name)}</div><div class="gold" style="font:900 30px Arial Black">${fmt(l.current)}</div><div class="mut" style="font-size:12px">${l.bids.length ? s.lot.bidCount : 0} bids · base ${fmt(l.base)}</div></div></div></div>`;
+      d.innerHTML = `<div>${Art.jersey(T, p.name, 130)}<div style="font-weight:800;margin-top:4px">${esc(p.name)}</div></div><div><div class="stamp">SOLD!</div>${sale && sale.rtm ? '<div class="chip warn">🃏 via Right to Match</div>' : ''}<div class="row" style="justify-content:center;margin-top:6px">${Art.logo(T, 52)}<div style="text-align:left"><div style="font:900 20px Arial Black">${esc(T.name)}</div><div class="gold" style="font:900 30px Arial Black">${fmt(l.current)}</div><div class="mut" style="font-size:12px">${l.bids.length ? s.lot.bidCount : 0} bids · base ${fmt(l.base)}</div></div></div></div>`;
       led.appendChild(d); void sale; for (let i = 0; i < 46; i++) { const c = document.createElement('i'); c.className = 'conf'; c.style.cssText = `left:${Math.random() * 100}%;background:${[T.primary, T.secondary, T.accent, '#fff'][i % 4]};animation-duration:${1.6 + Math.random() * 1.8}s;animation-delay:${Math.random() * .5}s`; d.appendChild(c); }
     } else if (s.phase === 'unsold') {
       const d = document.createElement('div'); d.className = 'sold-cover unsold'; d.innerHTML = `<div><div class="stamp">UNSOLD</div><div class="mut" style="margin-top:6px">${esc(p.name)} - no franchise bid at ${fmt(l.base)}${s.rules.acceleratedRound && l.round === 1 ? '. May return in the accelerated round.' : ''}</div></div>`; led.appendChild(d);
@@ -153,7 +176,7 @@ const Hall = {
     const s = App.s;
     for (const e of events) {
       const p = e.pid && App.byId[e.pid], T = e.teamId && TM[e.teamId];
-      if (e.e === 'intro') { Sound.fx.intro(); this.say(`Next up: ${p.name}`); const pp = p; Sound.speak(`Next up. ${pp.name}, from ${pp.country}. ${ROLE[pp.role]}. Base price ${spoken(pp.base)}.`, 'intro'); Object.keys(this.anim).forEach(k => delete this.anim[k]); TEAMS.forEach((t, i) => { if (Math.random() < .5) setTimeout(() => this.setAnim(t.id, 'think', 1300), 300 + i * 120); }); this.ticker = []; this.drawTicker(); }
+      if (e.e === 'intro') { Sound.fx.intro(); if (!p) { this.say('A mystery player!'); Sound.speak('A mystery player enters the hall. Who could it be?', 'intro'); } else { this.say(`Next up: ${p.name}`); const pp = p; Sound.speak(`Next up. ${pp.name}, from ${pp.country}. ${ROLE[pp.role]}. Base price ${spoken(pp.base)}.`, 'intro'); } Object.keys(this.anim).forEach(k => delete this.anim[k]); TEAMS.forEach((t, i) => { if (Math.random() < .5) setTimeout(() => this.setAnim(t.id, 'think', 1300), 300 + i * 120); }); this.ticker = []; this.drawTicker(); }
       else if (e.e === 'open') { Sound.fx.bell(); this.say('Bidding is open!'); Sound.speak(`Bidding opens at ${spoken(s.lot.base)}. Do I have a bid?`, 'bid'); }
       else if (e.e === 'bid') {
         Sound.fx.bid(); this.setAnim(e.teamId, 'bid', 1500); if (e.prev && e.prev !== e.teamId) this.setAnim(e.prev, 'outbid', 1700);
@@ -164,7 +187,10 @@ const Hall = {
         this.say(`${fmt(e.amount)} to ${T.name}`); Sound.speak(`${spoken(e.amount)}, ${T.name}.`, 'bid');
         if (e.amount >= 1000) Sound.fx.cheer();
       }
+      else if (e.e === 'rtm') { Sound.fx.bell(); this.say(`${e.teamId} may use Right to Match!`); Sound.speak(`Right to match. ${TM[e.teamId].name} can match the bid.`, 'going'); }
       else if (e.e === 'pass') { Sound.fx.pass(); }
+      else if (e.e === 'pressure') toast('⏱️ Final lots - the clock is faster now!', 'warn');
+      else if (e.e === 'bluff') { if (e.teamId === s.me.teamId) toast('🎭 Bluff on: rivals see you as out for a few seconds', 'warn'); else this.setAnim(e.teamId, 'out', e.ms || 4000); }
       else if (e.e === 'fast') { toast('All friends passed - the AI franchises settle this lot instantly', 'warn'); }
       else if (e.e === 'going') { const w = e.n === 1 ? 'Going once' : 'Going twice'; this.say(w + '!'); Sound.fx.tick(); Sound.speak(`${spoken(e.amount)}, ${TM[e.teamId].name}. ${w}.`, 'going'); }
       else if (e.e === 'final') { Sound.fx.final(); }
@@ -194,8 +220,8 @@ const Hall = {
     const s = App.s, st = this.bidStatus(), T = s.teams.find(t => t.id === s.me.teamId), b = $('#bidBtn'), l = s.lot;
     b.disabled = !st.can; b.innerHTML = st.can ? `BID ${fmt(st.amount)}<small>${T.id} · purse ${fmt(T.purse)}</small>` : `${st.why}`;
     $('#passBtn').disabled = !T || s.phase !== 'bidding' || s.paused || l.bidder === T.id || l.passed.includes(T.id);
-    $('#autoBtn').style.display = T ? '' : 'none'; $('#passBtn').style.display = T ? '' : 'none'; $('#autoBtn').textContent = T && T.autoMax ? `Auto ≤ ${fmt(T.autoMax)}` : 'Auto-bid';
-    if (T) { const stt = teamStats(T), R = s.rules, must = Math.max(0, R.minSquad - stt.n); $('#myline').innerHTML = `<b style="color:${TM[T.id].primary}">${TM[T.id].name}</b> · squad ${stt.n}/${R.maxSquad} (min ${R.minSquad}) · overseas ${stt.os}/${R.maxOverseas} · max bid now <b>${fmt(Math.max(0, T.maxBid))}</b>${must > 0 && T.maxBid < T.purse ? ` <span class="chip warn">Reserving ${fmt(T.purse - T.maxBid)} for ${must - 1} mandatory slot(s)</span>` : ''}`; } else $('#myline').textContent = 'You are spectating this auction.';
+    $('#autoBtn').style.display = T ? '' : 'none'; { const bb = $('#bluffBtn'); bb.style.display = T ? '' : 'none'; if (T) { bb.disabled = s.phase !== 'bidding' || s.paused || (T.bluffs || 0) >= 3; bb.textContent = `🎭 Bluff (${3 - (T.bluffs || 0)})`; } } $('#passBtn').style.display = T ? '' : 'none'; $('#autoBtn').textContent = T && T.autoMax ? `Auto ≤ ${fmt(T.autoMax)}` : 'Auto-bid';
+    if (T) { const stt = teamStats(T), R = s.rules, must = Math.max(0, R.minSquad - stt.n); $('#myline').innerHTML = `<b style="color:${TM[T.id].primary}">${TM[T.id].name}</b> · squad ${stt.n}/${R.maxSquad} (min ${R.minSquad}) · overseas ${stt.os}/${R.maxOverseas}${T.rtm ? ` · 🃏 RTM ×${T.rtm}` : ''} · max bid now <b>${fmt(Math.max(0, T.maxBid))}</b>${must > 0 && T.maxBid < T.purse ? ` <span class="chip warn">Reserving ${fmt(T.purse - T.maxBid)} for ${must - 1} mandatory slot(s)</span>` : ''}`; } else $('#myline').textContent = 'You are spectating this auction.';
   },
 
   // ----------------------------------------------------------- side panels
@@ -251,7 +277,7 @@ const Hall = {
     const cur = s.lot && App.byId[s.lot.pid];
     pane.innerHTML = `<h3 style="font-size:15px">⏭ Up next (${s.upcoming.length} of ${Math.max(0, s.progress.total - s.progress.idx)} to go)</h3>${me ? '<div class="mut" style="font-size:12px;margin-bottom:6px">★ = fills a gap in your squad: ' + (N.want.length ? N.want.join(', ') : 'nothing urgent') + '</div>' : ''}
       ${cur ? '<div class="hist"><b class="gold">NOW</b><span class="grow"><b>' + esc(cur.name) + '</b> <span class="mut">' + ROLE[cur.role] + ' · ' + esc(cur.cc) + '</span></span><span class="mut">' + fmt(s.lot.base) + '</span></div>' : ''}
-      ${s.upcoming.map((id, i) => { const p = App.byId[id]; if (!p) return ''; const hit = me ? this.fits(p, N.want) : []; return '<div class="hist"><span class="mut">' + (s.progress.idx + 1 + i) + '</span><span class="grow"><b>' + esc(p.name) + '</b> <span style="color:' + ROLE_COL[p.role] + '">' + ROLE[p.role] + '</span> <span class="mut">' + esc(p.cc) + (p.overseas ? ' ✈' : '') + '</span>' + (hit.length ? ' <span class="chip good">★ ' + hit.join('/') + '</span>' : '') + '</span><span class="mut">' + fmt(p.base) + '</span></div>'; }).join('') || '<div class="mut">No more lots - this is the last one.</div>'}`;
+      ${s.upcoming.map((id, i) => { const p = App.byId[id]; if (!p) return '<div class="hist"><span class="mut">' + (s.progress.idx + 1 + i) + '</span><span class="grow"><b>🎭 Mystery player</b> <span class="mut">revealed at the hammer</span></span></div>'; const hit = me ? this.fits(p, N.want) : []; return '<div class="hist"><span class="mut">' + (s.progress.idx + 1 + i) + '</span><span class="grow"><b>' + esc(p.name) + '</b> <span style="color:' + ROLE_COL[p.role] + '">' + ROLE[p.role] + '</span> <span class="mut">' + esc(p.cc) + (p.overseas ? ' ✈' : '') + '</span>' + (hit.length ? ' <span class="chip good">★ ' + hit.join('/') + '</span>' : '') + '</span><span class="mut">' + fmt(p.base) + '</span></div>'; }).join('') || '<div class="mut">No more lots - this is the last one.</div>'}`;
   },
   tabBoard(pane) {
     const s = App.s, nm = (t) => (s.members.find(m => m.id === t.memberId) || {}).name || '';
@@ -308,11 +334,11 @@ function exportBids() {
 const Results = {
   i: 0, auto: true, timer: null,
   build(root) {
-    root.innerHTML = `<div class="results"><div class="row sp wrap"><div><h1 style="font-size:clamp(26px,5vw,44px)" class="gold">AUCTION COMPLETE</h1><div class="mut" id="rSub"></div></div><div class="row wrap"><button class="btn" id="rCsv">⬇ Results CSV</button><button class="btn" id="rBids">⬇ All bids CSV</button><button class="btn" id="rPdf">🖨 Save as PDF</button><button class="btn gold" id="rTour">🏏 Play the IPL season</button><button class="btn red" id="rLobby" style="display:none">New auction (lobby)</button><button class="btn" id="rLeave">Leave</button></div></div>
+    root.innerHTML = `<div class="results"><div class="row sp wrap"><div><h1 style="font-size:clamp(26px,5vw,44px)" class="gold">AUCTION COMPLETE</h1><div class="mut" id="rSub"></div></div><div class="row wrap"><button class="btn" id="rCsv">⬇ Results CSV</button><button class="btn" id="rBids">⬇ All bids CSV</button><button class="btn" id="rPdf">🖨 Save as PDF</button><button class="btn gold" id="rTour">🏏 Play the IPL season</button><button class="btn" id="rTourLive">📺 Live season</button><button class="btn" id="rShare">📤 Share my squad</button><button class="btn red" id="rLobby" style="display:none">Next season (keeps progress)</button><button class="btn" id="rLeave">Leave</button></div></div>
     <div id="rShow" style="margin-top:14px"></div><div class="row wrap" style="margin:10px 0;justify-content:center"><button class="btn sm" id="rPrev">◀ Prev</button><button class="btn sm" id="rAuto">⏸ Auto-play</button><button class="btn sm" id="rNext">Next ▶</button></div>
-    <div id="rFriends"></div><div id="rTourBanner"></div><h2 style="margin:18px 0 8px">Awards</h2><div class="awards" id="rAwards"></div><h2 style="margin:18px 0 8px">All ten franchises</h2><div class="rank" id="rRank"></div></div>`;
+    <div id="rFriends"></div><div id="rTourBanner"></div><div id="rExtras"></div><h2 style="margin:18px 0 8px">Awards</h2><div class="awards" id="rAwards"></div><h2 style="margin:18px 0 8px">All ten franchises</h2><div class="rank" id="rRank"></div></div>`;
     $('#rCsv').onclick = exportSales; $('#rBids').onclick = () => { Hall.onHistory = () => exportBids(); App.send({ t: 'history' }); }; $('#rPdf').onclick = () => window.print();
-    $('#rLeave').onclick = () => App.send({ t: 'leave' }); $('#rLobby').onclick = () => { if (confirm('Reset everything and return to the lobby?')) App.send({ t: 'restart' }); };
+    $('#rLeave').onclick = () => App.send({ t: 'leave' }); $('#rLobby').onclick = () => { if (confirm('Start the next season? You return to the lobby; player progression carries over.')) App.send({ t: 'restart' }); };
     $('#rPrev').onclick = () => { this.auto = false; this.go(this.i - 1); }; $('#rNext').onclick = () => { this.auto = false; this.go(this.i + 1); };
     $('#rAuto').onclick = () => { this.auto = !this.auto; $('#rAuto').textContent = this.auto ? '⏸ Auto-play' : '▶ Auto-play'; };
     this.i = 0; this.auto = true; clearInterval(this.timer); this.timer = setInterval(() => { if (this.auto && App.view === 'results') this.go(this.i + 1); }, 7500);
@@ -322,7 +348,10 @@ const Results = {
   update() {
     const s = App.s, R = s.results; if (!R) return;
     $('#rLobby').style.display = s.me.isHost ? '' : 'none';
+    if (typeof Extras !== 'undefined') Extras.render();
     const tb = $('#rTour'); tb.textContent = s.hasTournament ? '🏏 Open the season (tournament)' : s.me.isHost ? '🏏 Play the IPL season' : '🏏 Waiting for host to start the season'; tb.disabled = !s.hasTournament && !s.me.isHost;
+    const tl = $('#rTourLive'); tl.style.display = !s.hasTournament && s.me.isHost ? '' : 'none'; tl.onclick = () => { App.wantTourney = true; App.send({ t: 'tournament', mode: 'live' }); toast('Starting the live season…'); };
+    const sh = $('#rShare'); sh.style.display = s.me.teamId ? '' : 'none'; sh.onclick = () => Share.squad();
     tb.onclick = () => { if (s.hasTournament) { App.showTourney = true; if (!App.tour) App.send({ t: 'getTournament' }); App.tour ? render() : (App.wantTourney = true); } else { App.wantTourney = true; App.send({ t: 'tournament' }); toast('Simulating the season…'); } };
     $('#rTourBanner').innerHTML = `<div class="card" style="margin:14px 0;border-color:var(--gold)"><h3>🏏 What happens next?</h3><div class="mut" style="margin-top:4px">Your franchises (friends only) play a season: a league, then playoffs and a Final (2 friends play a first-to-4 series). Each XI is completed with that franchise's own IPL 2025 players. Every match has a scorecard, player of the match and ball-by-ball replay, plus Orange Cap, Purple Cap, MVP, Emerging Player and more. ${s.hasTournament ? '<b>The season has been played - open it!</b>' : (s.me.isHost ? 'Press <b>Play the IPL season</b> above.' : 'The host starts it.')}</div></div>`;
     $('#rSub').textContent = `${s.name} · ${s.sales.length} players sold · ${s.unsold.length} unsold · ${s.season.name}`;
