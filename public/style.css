@@ -427,3 +427,8 @@ body.shake{animation:shk .5s}@keyframes shk{20%{transform:translate(-6px,3px)}40
 .scene-pop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:900 clamp(40px,12vw,72px) 'Arial Black';color:#fff;text-shadow:0 4px 0 #000a,0 0 30px #000;animation:spop 1.5s ease-out forwards;pointer-events:none}.scene-pop.p-6{color:#2ecc71}.scene-pop.p-4{color:#4da3ff}.scene-pop.p-W{color:#ff5d73}
 @keyframes spop{0%{opacity:0;transform:translate(-50%,-30%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
 .mscene .sw-tip{top:8px}
+/* video-game style HUD over the ground */
+.mscene{max-width:440px}.hud{position:absolute;top:6px;left:6px;right:6px;display:flex;justify-content:space-between;gap:6px;pointer-events:none}
+.hb{background:linear-gradient(180deg,#14204a,#0b1230);border:1px solid #6a82c8;border-radius:8px;padding:4px 9px;display:flex;flex-direction:column;min-width:0;box-shadow:0 3px 8px #0008}.hb b{font:900 15px 'Arial Black',Arial;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hb small{font:700 9.5px Arial;color:#b8c6f5;letter-spacing:.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hb.r{text-align:right;align-items:flex-end}
+.hudo{position:absolute;top:66px;left:6px;display:flex;gap:4px;pointer-events:none}.hudo .ob{box-shadow:0 2px 6px #000a}
+.minimap{position:absolute;right:6px;bottom:6px;width:104px;opacity:.92;background:#0008;border-radius:50%;padding:2px;pointer-events:none}.minimap .mfield-svg{max-width:100%}
