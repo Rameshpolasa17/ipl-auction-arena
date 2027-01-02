@@ -54,6 +54,7 @@ function connect() {
     else if (m.t === 'error') { toast(m.msg, 'err'); if (m.fatal) { App.session = null; localStorage.removeItem('ipl-session'); App.s = null; history.replaceState(null, '', '/'); render(); } else if (m.needPassword) { App.needPw = true; render(); } }
     else if (m.t === 'tournament') { App.tour = m.data; Tourney.agg = null; if (App.wantTourney) { App.wantTourney = false; App.showTourney = true; render(); } else if (App.view === 'tourney') Tourney.update(); }
     else if (m.t === 'replay') Replay.load(m.data);
+    else if (m.t === 'manualData') Manual.onData(m.data);
     else if (m.t === 'planOpts') Plan.got(m);
     else if (m.t === 'xis') Hall.onXis(m);
     else if (m.t === 'chathist') Chat.setHist(m.msgs); else if (m.t === 'chatmsg') Chat.add(m.m); else if (m.t === 'react') Chat.react(m);
@@ -66,17 +67,18 @@ const routeCode = () => { const m = location.pathname.match(/^\/room\/([A-Za-z0-
 
 function route(events) {
   const s = App.s; if (!s) return render();
-  const want = s.phase === 'lobby' ? 'lobby' : s.phase === 'finished' ? (App.showTourney && s.hasTournament ? 'tourney' : 'results') : 'auction';
-  if (s.phase === 'lobby') { App.tour = null; App.showTourney = false; App.tourAsked = false; App.wantTourney = false; }
+  const want = s.phase === 'lobby' ? 'lobby' : s.phase === 'finished' ? (s.manual ? 'manual' : App.showTourney && s.hasTournament ? 'tourney' : 'results') : 'auction';
+  if (s.phase === 'lobby') { App.tour = null; App.showTourney = false; App.tourAsked = false; App.tourAsked0 = false; App.wantTourney = false; }
   if (s.hasTournament && !App.tour && !App.tourAsked) { App.tourAsked = true; App.send({ t: 'getTournament' }); }
+  if (App.view === 'manual' && want !== 'manual' && s.hasTournament && !App.tourAsked0) { App.tourAsked0 = true; App.wantTourney = true; App.tour = null; App.send({ t: 'getTournament' }); }
   if (App.view !== want) { App.view = want; if (want === 'auction') Hall.reset(); buildView(); }
   if (typeof Chat !== 'undefined') Chat.sync(); if (typeof Hub !== 'undefined') Hub.sync();
-  if (want === 'lobby') Lobby.update(); else if (want === 'auction') Hall.update(events); else if (want === 'tourney') Tourney.update(events); else Results.update(events);
+  if (want === 'lobby') Lobby.update(); else if (want === 'auction') Hall.update(events); else if (want === 'tourney') Tourney.update(events); else if (want === 'manual') Manual.update(events); else Results.update(events);
 }
 function render() { App.view = null; if (App.s) return route([]); App.view = 'home'; buildView(); if (typeof Chat !== 'undefined') Chat.sync(); if (typeof Hub !== 'undefined') Hub.sync(); }
 function buildView() {
-  const v = App.view, root = $('#app'); document.body.style.removeProperty('--p');
-  if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root); else if (v === 'tourney') Tourney.build(root);
+  const v = App.view, root = $('#app'); document.body.style.removeProperty('--p'); if (typeof Manual !== 'undefined' && v !== 'manual') clearInterval(Manual.tick);
+  if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root); else if (v === 'tourney') Tourney.build(root); else if (v === 'manual') Manual.build(root);
 }
 // Keep the audio engine unlocked: every tap / key press re-checks it (iOS and Chrome suspend audio until a gesture, and again in background tabs).
 ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => document.addEventListener(ev, () => Sound.init(), { passive: true }));

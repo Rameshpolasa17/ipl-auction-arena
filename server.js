@@ -162,6 +162,10 @@ function handle(ws, c, m) {
     case 'restart': e = room.restart(mid); break;
     case 'end': e = room.endNow(mid); break;
     case 'skip': e = room.skipLot(mid); break;
+    case 'manualStart': e = room.manualStart(mid); break;
+    case 'manualCtl': e = room.manualCtl(mid, m); break;
+    case 'mact': e = room.manualAct(mid, m.a); break;
+    case 'getManual': { const d = room.manualData(); return d ? out(ws, { t: 'manualData', data: d }) : undefined; }
     case 'skipPlayers': e = room.skipPlayers(mid, m.pids); break;
     case 'bid': if (!T) e = 'You do not own a franchise'; else e = room.placeBid(T, +m.lot, +m.amount, Date.now()); if (e && /Outbid|Stale/.test(e)) { out(ws, { t: 'toast', msg: e, kind: 'warn' }); e = null; } break;
     case 'trade': e = room.offerTrade(mid, m); break;
@@ -207,7 +211,7 @@ function applyModePreset(room, mode, s) {
 setInterval(() => {
   const now = Date.now();
   for (const r of rooms.values()) {
-    if (r.phase === 'finished') { let ch = false; try { ch = r.tickLive(now); } catch (e) { console.error('live tick error', e); } if (ch || r._pending.length) broadcast(r); continue; }
+    if (r.phase === 'finished') { let ch = false; try { ch = r.tickLive(now); ch = r.tickManual(now) || ch; } catch (e) { console.error('live tick error', e); } if (ch || r._pending.length) broadcast(r); continue; }
     if (r.phase === 'lobby') continue;
     let changed = false;
     try { changed = r.tick(now); } catch (e) { console.error('tick error', e); }

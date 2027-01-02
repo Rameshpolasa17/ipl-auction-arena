@@ -2,7 +2,7 @@
 // Every tool is shown with a plain-English description and a live status (open now / opens later / closed), in every screen of a room.
 const Hub = {
   tool: null, isOpen: false, sig: '', seenOffers: null, lastPhase: null, ret: null, hintShown: false,
-  phaseOf(s) { return s.phase === 'lobby' ? 'lobby' : s.phase === 'finished' ? (s.hasTournament ? 'season' : 'post') : 'auction'; },
+  phaseOf(s) { return s.phase === 'lobby' ? 'lobby' : s.phase === 'finished' ? (s.hasTournament || s.manual ? 'season' : 'post') : 'auction'; },
   ctx() {
     const s = App.s, me = s.teams.find(t => t.id === s.me.teamId) || null, ph = this.phaseOf(s), mates = me ? s.teams.filter(t => t.active !== false && t.memberId && t.id !== me.id) : [];
     const incoming = me ? (s.trades || []).filter(o => o.status === 'open' && o.to === me.id) : [];

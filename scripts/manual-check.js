@@ -1,0 +1,5 @@
+// Calibration check: bots on both sides of the hand-played engine vs the auto simulator.
+const M = require('../lib/manual'), T = require('../lib/tournament'); const cat = require('../data/players/top100-current.json').players; const rng = T.mulberry(4);
+const pool = cat.slice().sort(() => rng() - 0.5); const sq = { CSK: pool.splice(0, 5).map(p => p.id), MI: pool.splice(0, 5).map(p => p.id) }; const L = T.buildLineups(sq, cat, 11, {}, {});
+let tot = [], wk = [], rr = [], bowlers = []; for (let r = 0; r < 150; r++) { const S = M.newSeason(L, 100 + r), mm = M.newMatch(S, M.nextFixture(S), 0, 20); let now = 0, g = 0; while (mm.phase !== 'done' && g++ < 4000) { now += 5000; mm.tick(now, { CSK: false, MI: false }); } for (const i of mm.stored.innings) { tot.push(i.total); wk.push(i.wkts); if (i.balls >= 120) bowlers.push(i.bowling.length); } }
+const avg = a => a.reduce((x, y) => x + y, 0) / a.length; console.log('manual-engine bots: avg total', avg(tot).toFixed(1), 'avg wkts', avg(wk).toFixed(2), 'min/max', Math.min(...tot), Math.max(...tot), 'bowlers used in full innings', avg(bowlers).toFixed(2));
