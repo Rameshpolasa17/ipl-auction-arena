@@ -251,6 +251,7 @@ const Lobby = {
     const n = $('#startNote'); if (!n) return; const humans = s.teams.filter(t => t.memberId).length;
     const mode = s.settings.mode; let note = `${humans} human team(s), ${10 - humans} AI team(s).`;
     note = humans < 2 ? 'Only one friend: AI franchises will join the auction so you have someone to bid against.' : `${humans} friends play. Only their franchises take part in the auction and the season.`;
+    const wait = s.members.filter(m => m.teamId && m.id !== s.hostId && !m.ready); if (wait.length) note += '  ⏳ Not ready yet: ' + wait.map(m => m.name + (m.connected ? '' : ' (offline - you can remove them)')).join(', ') + '.'; else if (humans > 1) note += '  ✅ Everyone is ready.';
     n.textContent = note;
   },
 };

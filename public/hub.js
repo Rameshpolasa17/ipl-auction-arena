@@ -73,7 +73,7 @@ const Hub = {
     }
     if (k === 'plan') {
       const body = !me ? nop : ph === 'post' ? Plan.planCard(s, me) : ph === 'season' ? this.locked('🔒', 'Plans are locked', 'The season has started.') : this.locked('⏳', 'Opens after the auction', 'Right now you can watch the 📊 Projected XI update as squads fill. When the auction ends you lock in your real XI, captain and strategy here.', '<button class="btn gold" data-hgo="xi">📊 See projected XI</button>');
-      return this.back('🎯 Playing XI & captain', 'Your XI, captain and strategy for the season') + this.how(['Tick exactly 11 players (keeper + 4 bowlers, max 4 overseas)', 'Mark your captain', 'Choose attack, balanced or defend', 'Save - or tap "Pick best XI for me"']) + body;
+      return this.back('🎯 Playing XI & captain', 'Your XI, captain and strategy for the season') + this.how(['Tick exactly 11 players (keeper + 5 bowlers/all-rounders, max 4 overseas)', 'Mark your captain', 'Choose attack, balanced or defend', 'Save - or tap "Pick best XI for me"']) + body;
     }
     if (k === 'predict') return this.back('🔮 Season predictions', 'Bonus points for calling it right') + (!me ? nop : ph === 'post' ? Plan.predictCard(s, me) : this.locked(ph === 'season' ? '🔒' : '⏳', ph === 'season' ? 'Predictions are closed' : 'Opens after the auction', ph === 'season' ? 'The season has started.' : 'Once the auction ends, predict the champion, Orange Cap and Purple Cap.'));
     if (k === 'retain') return this.retainView(c); if (k === 'rtm') return this.rtmView(c);
@@ -138,10 +138,36 @@ const Hub = {
     const ids = new Set((s.trades || []).filter(o => o.status === 'open' && o.to === (c.me || {}).id).map(o => o.id));
     if (this.seenOffers) for (const id of ids) if (!this.seenOffers.has(id)) { const o = s.trades.find(x => x.id === id); this.actionToast(`🔁 ${o.from} sent you a trade offer - tap to review`, () => this.open('trade')); Sound.fx.bell(); }
     this.seenOffers = ids;
-    if (this.lastPhase && this.lastPhase !== 'post' && c.ph === 'post') this.actionToast('🏁 Auction over! Trades & Playing XI are open - tap to set them up', () => this.open(c.me ? 'plan' : null));
-    this.lastPhase = c.ph;
+    // my own offers: tell me when a friend answers
+    const mine = {}; for (const o of (s.trades || [])) if (c.me && o.from === c.me.id) mine[o.id] = o.status; if (this.myStatus) for (const id in mine) if (this.myStatus[id] === 'open' && mine[id] !== 'open') { const o = s.trades.find(x => x.id === +id); this.actionToast((mine[id] === 'accepted' ? '✅ ' : '❌ ') + o.to + ' ' + mine[id] + ' your trade offer', () => this.open('trade')); } this.myStatus = mine;
+    if (c.me && c.ph === 'post') this.postPopup(c); this.lastPhase = c.ph; this.banner(c); if (c.me && c.ph === 'auction') this.guide();
     const hot = (c.ph === 'post' && c.me && (!s.myPlan || c.incoming.length)) || (c.ph === 'lobby' && c.me && s.settings.retentions && !(c.me.retainPicks || []).length);
     $$('.hdot').forEach(d => d.classList.toggle('hidden', !hot)); this.hint(); this.refresh();
+  },
+  // One popup when the auction ends: what to do before the season (once per room and season).
+  postPopup(c) {
+    const key = 'ipl-post:' + c.s.code + ':' + (c.s.seasonNo || 1); if (localStorage.getItem(key) || this.isOpen || !$('#modal').classList.contains('hidden')) return; localStorage.setItem(key, '1');
+    const s = c.s, inc = c.incoming.length;
+    modal(`<div class="postpop"><div style="font-size:46px">🏁</div><h2>Auction complete!</h2><div class="mut" style="margin:2px 0 12px">Squads are set. Before the season starts you can:</div>
+      <div class="ppl"><div><b>🔁 Trade with friends</b><span>Swap players and cash. Offers you receive show up as a banner at the top of the screen.</span></div><div><b>🎯 Pick your Playing XI &amp; captain</b><span>Choose 11, a captain and a strategy. Skip it and the best XI is picked for you.</span></div><div><b>🔮 Predict the season</b><span>Champion, Orange Cap and Purple Cap for bonus points.</span></div>${s.settings.retentions ? '<div><b>🔒 Retentions</b><span>Keep your best players next season - you pick them in the next lobby.</span></div>' : ''}</div>
+      <div class="row wrap" style="justify-content:center;margin-top:14px"><button class="btn gold" id="ppPlan">🎯 Set my Playing XI</button>${c.mates.length ? '<button class="btn" id="ppTrade">🔁 Open Trade desk</button>' : ''}<button class="btn" id="ppLater">Later</button></div><div class="mut" style="font-size:12px;text-align:center;margin-top:8px">Everything stays in <b>🧰 Tools</b> at the top right.</div></div>`);
+    const go = (t) => { closeModal(); setTimeout(() => this.open(t), 50); }; $('#ppPlan').onclick = () => go('plan'); const pt = $('#ppTrade'); if (pt) pt.onclick = () => go('trade'); $('#ppLater').onclick = () => closeModal();
+  },
+  // Banner under the top edge: trade offers waiting for me, or a reminder to set the XI.
+  banner(c) {
+    let b = $('#hubBanner'); const s = c.s; const show = c.me && c.ph === 'post';
+    let html = '', sig = '';
+    if (show && c.incoming.length) { const o = c.incoming[0], names = (ids) => ids.map(x => Extras.pname(x)).join(', ') || 'nobody'; sig = 'o' + o.id + c.incoming.length; html = `<span class="bn-i">🔁</span><div class="bn-t"><b>${esc(o.from)} sent you a trade offer${c.incoming.length > 1 ? ' (+' + (c.incoming.length - 1) + ' more)' : ''}</b><small>they give ${names(o.give)} · you give ${names(o.get)}${o.cash ? ' · cash ' + fmt(Math.abs(o.cash)) : ''}</small></div><button class="btn sm gold" data-bn="trade">Review</button><button class="btn sm" data-bn="decline" data-id="${o.id}">Decline</button>`; }
+    else if (show && !s.myPlan) { sig = 'plan'; html = '<span class="bn-i">🎯</span><div class="bn-t"><b>Set your Playing XI &amp; captain</b><small>Otherwise the best XI is picked for you when the season starts</small></div><button class="btn sm gold" data-bn="plan">Set XI</button>' + (c.mates.length ? '<button class="btn sm" data-bn="trade">🔁 Trade</button>' : ''); }
+    if (!html || this.bannerOff === sig) { if (b) b.remove(); document.body.classList.remove('bn-on'); return; } document.body.classList.add('bn-on');
+    if (!b) { b = document.createElement('div'); b.id = 'hubBanner'; document.body.appendChild(b); } if (b.dataset.sig === sig + html.length) return; b.dataset.sig = sig + html.length;
+    b.innerHTML = html + '<button class="bn-x" title="Dismiss">✕</button>'; b.querySelector('.bn-x').onclick = () => { this.bannerOff = sig; b.remove(); };
+    $$('[data-bn]', b).forEach(x => x.onclick = () => { const k = x.dataset.bn; if (k === 'decline') { App.send({ t: 'tradeRespond', id: +x.dataset.id, accept: false }); toast('Offer declined'); } else this.open(k); });
+  },
+  // First auction on this device: a 30-second how-it-works card.
+  guide() {
+    if (localStorage.getItem('ipl-guide') || !$('#modal').classList.contains('hidden')) return; localStorage.setItem('ipl-guide', '1');
+    modal(`<div class="postpop"><div style="font-size:42px">🏏</div><h2>How the auction works</h2><div class="ppl"><div><b>💰 Bid</b><span>Press the big BID button (or Space). Each bid raises the price; the last bidder when the clock ends wins.</span></div><div><b>🙅 Pass / Auto-bid</b><span>Pass sits a player out. Auto-bid keeps bidding for you up to your limit.</span></div><div><b>🎭 Bluff</b><span>Look out of the bidding for a few seconds, then jump back in.</span></div><div><b>😂 React</b><span>Tap a franchise owner or use 💬 chat for emojis and sound pads.</span></div><div><b>🧰 Tools</b><span>Up-next list, your squad, leaderboard and more - open the side panel (☰ Panels on phones).</span></div></div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn gold" onclick="closeModal()">Got it - let's bid!</button></div></div>`);
   },
   // checklist shown on the results page
   steps() {
