@@ -162,6 +162,7 @@ function handle(ws, c, m) {
     case 'restart': e = room.restart(mid); break;
     case 'end': e = room.endNow(mid); break;
     case 'skip': e = room.skipLot(mid); break;
+    case 'skipPlayers': e = room.skipPlayers(mid, m.pids); break;
     case 'bid': if (!T) e = 'You do not own a franchise'; else e = room.placeBid(T, +m.lot, +m.amount, Date.now()); if (e && /Outbid|Stale/.test(e)) { out(ws, { t: 'toast', msg: e, kind: 'warn' }); e = null; } break;
     case 'trade': e = room.offerTrade(mid, m); break;
     case 'tradeRespond': e = room.respondTrade(mid, m.id, !!m.accept); break;

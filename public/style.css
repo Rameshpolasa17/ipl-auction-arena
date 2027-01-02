@@ -377,3 +377,4 @@ body.shake{animation:shk .5s}@keyframes shk{20%{transform:translate(-6px,3px)}40
 .wbar{height:8px;border-radius:99px;background:#1b2340;overflow:hidden}.wbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd75e,#e8a91c)}
 .trempty{text-align:center;padding:22px 14px}
 @media(max-width:700px){#hubFab{top:auto;bottom:14px;right:12px}#hubFab span{display:none}#hubFab{padding:11px 14px;font-size:18px}#hubHint{top:auto;bottom:66px}.hgrid{grid-template-columns:1fr}}
+.skipbar{position:sticky;top:-10px;z-index:3;background:#0d1226;padding:6px 0 8px;border-bottom:1px solid var(--line);margin-bottom:4px}.skrow{cursor:pointer;align-items:center}.skrow:hover{background:#ffffff0a}

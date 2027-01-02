@@ -241,7 +241,7 @@ const Hall = {
     const pane = $('#pane'); if (!pane) return;
     // inputs must keep focus: skip rebuild for tabs with controls when the user is typing
     if (pane.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName)) { if (this.tab === 'pool') this.poolList(); return; }
-    const key = this.tab + ':' + s.sales.length + ':' + s.unsold.length + ':' + s.lot.bidder + ':' + s.lot.current + ':' + s.phase + ':' + (this.viewTeam || '') + ':' + s.progress.idx + ':' + s.teams.map(t => t.purse + ':' + t.score.rating).join();
+    const key = this.tab + ':' + s.sales.length + ':' + s.unsold.length + ':' + s.lot.bidder + ':' + s.lot.current + ':' + s.phase + ':' + (this.viewTeam || '') + ':' + s.progress.idx + ':' + s.progress.total + ':' + s.teams.map(t => t.purse + ':' + t.score.rating).join();
     if (key === this.paneKey && this.tab !== 'snd') return; this.paneKey = key;
     ({ team: () => this.tabTeam(pane), squads: () => { pane.innerHTML = Squads.html(); }, xi: () => this.tabXI(pane), next: () => this.tabNext(pane), board: () => this.tabBoard(pane), hist: () => this.tabHist(pane), pool: () => this.tabPool(pane), rules: () => { pane.innerHTML = Rules.html(s.rules, s.season, null); }, snd: () => this.tabSnd(pane) })[this.tab]();
   },
@@ -298,7 +298,22 @@ const Hall = {
       <div class="mut" style="font-size:11.5px;margin-top:6px">Batting order follows each player's usual slot. It updates as squads change; your game plan after the auction can override it.</div>`;
     $('#xiSel').onchange = (ev) => { this.xiTeam = ev.target.value; this.paneKey = ''; this.panel(); };
   },
+  skipSel: new Set(),
+  // Host only: tick any upcoming players and drop them from the auction in one tap (no waiting).
+  tabSkip(pane) {
+    const s = App.s, q = s.queue || [], by = (id) => App.byId[id], sel = this.skipSel; for (const id of [...sel]) if (!q.includes(id)) sel.delete(id);
+    const kinds = [['all', 'All'], ['os', '✈ Overseas'], ['BAT', 'Batters'], ['BOWL', 'Bowlers'], ['AR', 'All-rounders'], ['WK', 'Keepers'], ['cap', 'Uncapped'], ['none', 'Clear']];
+    pane.innerHTML = `<h3 style="font-size:15px">⏭ Skip players <span class="chip warn">HOST</span></h3><div class="mut" style="font-size:12px;margin:2px 0 6px">Tick the players nobody wants and skip them all at once - they go straight to unsold, no bidding, no waiting.</div>
+      <div class="skipbar"><div class="row wrap" style="gap:4px">${kinds.map(([k, n]) => `<button class="btn sm" data-ksel="${k}">${n}</button>`).join('')}</div><button class="btn red" id="skipGo" style="width:100%;margin-top:6px"></button></div>
+      ${q.map((id, i) => { const p = id && by(id); if (!p) return `<div class="hist" style="opacity:.5"><span class="mut">${s.progress.idx + 1 + i}</span><span class="grow"><b>🎭 Mystery player</b> <span class="mut">can't be skipped</span></span></div>`; return `<label class="hist skrow"><input type="checkbox" data-sk="${id}" ${sel.has(id) ? 'checked' : ''} style="width:auto"><span class="mut">${s.progress.idx + 1 + i}</span><span class="grow"><b>${esc(p.name)}</b> <span style="color:${ROLE_COL[p.role]}">${ROLE[p.role]}</span> <span class="mut">${esc(p.cc)}${p.overseas ? ' ✈' : ''}${p.capped ? '' : ' · uncapped'}</span></span><span class="mut">${fmt(p.base)}</span></label>`; }).join('') || '<div class="mut">No more players in the queue.</div>'}`;
+    const upd = () => { const b = $('#skipGo'); if (b) { b.textContent = sel.size ? `⏭ Skip ${sel.size} selected player${sel.size === 1 ? '' : 's'}` : 'Tick players to skip them'; b.disabled = !sel.size; } };
+    $$('[data-sk]', pane).forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.sk) : sel.delete(c.dataset.sk); upd(); });
+    $$('[data-ksel]', pane).forEach(b => b.onclick = () => { const k = b.dataset.ksel; sel.clear(); if (k !== 'none') q.forEach(id => { const p = id && by(id); if (p && (k === 'all' || (k === 'os' && p.overseas) || (k === 'cap' && !p.capped) || p.role === k)) sel.add(id); }); this.paneKey = ''; this.panel(); });
+    $('#skipGo').onclick = () => { if (!sel.size) return; if (sel.size > 10 && !confirm(`Skip ${sel.size} players without bidding?`)) return; App.send({ t: 'skipPlayers', pids: [...sel] }); sel.clear(); this.paneKey = ''; };
+    upd();
+  },
   tabNext(pane) {
+    if (App.s.me.isHost && App.s.queue) return this.tabSkip(pane);
     const s = App.s, me = s.teams.find(x => x.id === s.me.teamId), N = me ? this.needs(me.id) : { want: [], tips: [] };
     const cur = s.lot && App.byId[s.lot.pid];
     pane.innerHTML = `<h3 style="font-size:15px">⏭ Up next (${s.upcoming.length} of ${Math.max(0, s.progress.total - s.progress.idx)} to go)</h3>${me ? '<div class="mut" style="font-size:12px;margin-bottom:6px">★ = fills a gap in your squad: ' + (N.want.length ? N.want.join(', ') : 'nothing urgent') + '</div>' : ''}
