@@ -51,6 +51,8 @@ const Chat = {
     this.fxBtn();
   },
   fxBtn() { const b = $('#cFx'); if (b) { b.textContent = this.fxOff ? '🔕' : '🔔'; b.title = this.fxOff ? 'Reaction effects & sounds are OFF (click to enable)' : 'Reaction effects & sounds are ON (click to mute)'; } },
+  // A small chip on every screen while the browser is still blocking sound: one tap turns it on.
+  sndChip() { let c = $('#sndChip'); const need = App.s && App.s.me && typeof Sound !== 'undefined' && Sound.state !== 'running' && !this.fxOff; if (!need) { if (c) c.remove(); return; } if (!c) { c = document.createElement('button'); c.id = 'sndChip'; c.textContent = '🔈 Tap to turn sound on'; c.onclick = () => { Sound.init(); setTimeout(() => { Sound.fx.pop(); this.sndChip(); }, 150); }; document.body.appendChild(c); } },
   unlockBar() { const u = $('#cUnlock'); if (u) u.classList.toggle('hidden', typeof Sound === 'undefined' || Sound.state === 'running' || !this.open); },
   // one-tap sound pads: the sound plays for everybody in the room (and you hear it at once)
   pad(b) {
@@ -64,7 +66,7 @@ const Chat = {
     const to = $('#cTo'); const opts = '<option value="">To everyone</option>' + TEAMS.filter(t => (App.s.teams.find(x => x.id === t.id) || {}).active !== false).map(t => `<option value="${t.id}">To ${t.id}</option>`).join(''); const sig = App.s.teams.filter(x => x.active !== false).length; if (to.dataset.built !== String(sig)) { to.innerHTML = opts; to.dataset.built = String(sig); }
     const on = App.s.members.filter(m => m.connected); $('#cOnline').textContent = `${on.length} online`;
     $('#cStack').innerHTML = on.slice(0, 6).map(m => { const T = m.teamId && TM[m.teamId]; return `<span class="cst" title="${esc(m.name)}${m.teamId ? ' · ' + m.teamId : ''}">${T ? Art.logo(T, 24) : esc((m.name || '?')[0].toUpperCase())}</span>`; }).join('');
-    if (this.open && this.people) this.drawPeople(); this.unlockBar();
+    if (this.open && this.people) this.drawPeople(); this.unlockBar(); this.sndChip();
   },
   toggle(v) { this.open = v === undefined ? !this.open : v; const p = $('#chatPanel'); if (!p) return; p.classList.toggle('hidden', !this.open); $('#chatFab').classList.toggle('away', this.open); document.body.classList.toggle('chat-open', this.open); if (this.open) { this.unread = 0; this.badge(); this.draw(true); this.unlockBar(); setTimeout(() => { $('#cIn') && $('#cIn').focus({ preventScroll: true }); if (this.fit) this.fit(); }, 60); } else { p.style.bottom = ''; p.style.height = ''; } },
   badge() { const b = $('#chatBadge'); if (!b) return; b.textContent = this.unread > 9 ? '9+' : this.unread; b.classList.toggle('hidden', !this.unread); },
@@ -101,7 +103,9 @@ const Chat = {
   // ---- incoming reactions ----
   // Where the sender's franchise owner sits on screen (auction hall only).
   anchor(teamId) {
-    const st = teamId && App.view === 'auction' ? $('#st-' + teamId) : null; if (!st) return null; const r = st.getBoundingClientRect(); return r.width ? { st, r } : null;
+    const st = teamId && App.view === 'auction' ? $('#st-' + teamId) : null; if (!st) return null; const r = st.getBoundingClientRect();
+    // off screen (phone hall scrolled, or covered by the side panel): no anchor, the reaction is shown in the top banner instead
+    return r.width && r.bottom > 40 && r.top < innerHeight - 40 && r.right > 0 && r.left < innerWidth ? { st, r } : null;
   },
   // A big bubble over the sender's owner (drawn in a fixed top layer, so no panel can clip it), a glow on the owner, and a badge that stays for a few seconds.
   bubble(teamId, icon, label, anim) {
@@ -109,6 +113,8 @@ const Chat = {
     b.innerHTML = `<div class="eb-e">${esc(icon)}</div><div class="eb-n">${T ? Art.logo(T, 16) : ''}<span>${esc(label)}</span></div>`;
     if (a) { const below = a.r.top < 120; b.style.left = Math.max(60, Math.min(innerWidth - 60, a.r.left + a.r.width / 2)) + 'px'; b.style.top = (below ? a.r.top + a.r.height * 0.55 : a.r.top + 6) + 'px'; b.classList.toggle('below', below); }
     layer.appendChild(b); setTimeout(() => b.remove(), 2800);
+    // phones: the owners are tiny and often under the chat sheet, so every reaction also shows as a clear pill at the top of the screen
+    if (innerWidth <= 1000 || !a) { const old = $('#rpill'); if (old) old.remove(); const p = document.createElement('div'); p.id = 'rpill'; p.innerHTML = `<span>${esc(icon)}</span><b>${esc(label)}</b>${T ? `<i>${esc(teamId)}</i>` : ''}`; layer.appendChild(p); setTimeout(() => p.remove(), 2600); b.classList.add('small'); }
     if (a) {
       const st = a.st; st.classList.add('reacting'); setTimeout(() => st.classList.remove('reacting'), 1800);
       const old = st.querySelector('.rbadge'); if (old) old.remove(); const rb = document.createElement('div'); rb.className = 'rbadge'; rb.textContent = icon; st.appendChild(rb); setTimeout(() => rb.remove(), 6000);

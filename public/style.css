@@ -383,3 +383,8 @@ body.shake{animation:shk .5s}@keyframes shk{20%{transform:translate(-6px,3px)}40
 .bn-i{font-size:26px}.bn-t{flex:1;min-width:0;display:flex;flex-direction:column}.bn-t b{font-size:14px}.bn-t small{color:#c9d0ee;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bn-x{background:none;color:#aab3d6;font-size:16px;padding:2px 6px}
 @media(max-width:1000px){#hubBanner{flex-wrap:wrap}.bn-t small{white-space:normal}}
 .bn-on #app{padding-top:66px}
+#rpill{position:absolute;top:58px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;background:#fff;color:#111;border-radius:99px;padding:6px 16px 6px 10px;box-shadow:0 8px 24px #000b;animation:rpill 2.6s ease-out forwards;max-width:92vw;white-space:nowrap;z-index:5}
+#rpill span{font-size:30px;line-height:1}#rpill b{font-size:13px;overflow:hidden;text-overflow:ellipsis}#rpill i{font:800 10px Arial;background:#111;color:#fff;border-radius:6px;padding:2px 6px;font-style:normal}
+@keyframes rpill{0%{opacity:0;transform:translate(-50%,-14px) scale(.6)}12%{opacity:1;transform:translate(-50%,0) scale(1.08)}20%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
+.ebub2.small .eb-e{font-size:34px}
+#sndChip{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:135;background:#3b2a05;color:#ffd75e;border:1px solid #ffd75e;border-radius:99px;padding:8px 16px;font:800 13px Arial;box-shadow:0 6px 20px #000a;animation:hdp 1.4s infinite}

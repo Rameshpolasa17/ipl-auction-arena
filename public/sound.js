@@ -4,7 +4,11 @@ const Sound = (() => {
   const vol = Object.assign({ master: 0.8, sfx: 0.9, music: 0.35, crowd: 0.4, voice: 1 }, JSON.parse(localStorage.getItem('ipl-vol') || '{}'));
   let enabled = localStorage.getItem('ipl-sound') !== 'off', musicOn = localStorage.getItem('ipl-music') !== 'off', voiceOn = localStorage.getItem('ipl-voice') !== 'off';
 
+  // iPhone: WebAudio is muted by the ringer switch unless the page plays 'media'. A silent looping <audio> (started inside a tap) and audioSession=playback make the sounds audible.
+  let silent = null;
+  function mediaMode() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; if (!silent) { silent = document.createElement('audio'); silent.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA'; silent.loop = true; silent.setAttribute('playsinline', ''); silent.volume = 0.02; } if (silent.paused) silent.play().catch(() => {}); } catch { /* ignore */ } }
   function init() {
+    mediaMode();
     if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     ctx = new AC();
