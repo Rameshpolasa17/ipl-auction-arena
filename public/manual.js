@@ -58,40 +58,43 @@ const Manual = {
   matchHtml(M) {
     const T0 = M.teams[0];
     const head = `<div class="mscore"><div class="mtm">${Art.logo(TM[M.bat || T0], 40)}<div><b style="font-size:13px">${M.bat || T0} batting</b><div class="mut" style="font-size:11px">${esc(M.stage)} · ${M.overs} overs · ${esc(M.venue)}</div></div></div><div class="mbig">${M.runs !== undefined ? M.runs + '/' + M.wkts : '-'}<small>${M.ovStr || '0.0'} / ${M.overs} ov</small></div><div class="mtarget">${M.target ? `Target <b>${M.target}</b><br>need <b class="gold">${Math.max(0, M.need)}</b> from <b>${M.ballsLeft}</b> balls<br><span class="mut">RRR ${M.rrr}</span>` : M.runs !== undefined ? `<span class="mut">CRR ${M.crr}</span>${M.powerplay ? '<br><span class="chip warn">POWERPLAY</span>' : ''}` : ''}${M.freeHit ? '<br><span class="chip bad">FREE HIT</span>' : ''}</div></div>`;
-    let body = '';
+    let body = '', sc = { batterName: M.striker ? M.striker.name : '', bowlerName: M.bowlerNow ? M.bowlerNow.name : '' }, cls = '';
+    const mineBat = M.role === 'bat' && M.phase === 'bat', mineBowl = M.role === 'bowl' && M.phase === 'bowl';
+    if (M.phase === 'bowler' && M.role === 'bowl') sc.field = this.fieldDraft || (this.fieldDraft = { inner: M.field.inner.slice(), deep: M.field.deep.slice(), name: M.field.name });
+    if (mineBowl) { sc.pick = true; sc.sel = this.sel; cls = 'pick'; } else if (M.phase === 'bat') { sc.delivery = M.delivery; if (mineBat) cls = 'swipe'; } else if (M.phase === 'reveal' && M.last) sc.hiDir = M.last.play.dir;
     if (M.phase === 'toss') body = M.role === 'toss' ? `<div class="mturn">🪙 You won the toss - choose:</div><div class="mbtns"><button class="mb" data-toss="bat"><span>🏏</span><b>Bat first</b></button><button class="mb" data-toss="field"><span>🥎</span><b>Bowl first</b></button></div>` : `<div class="mwait">🪙 ${M.tossWinner} won the toss and is choosing…</div>`;
     else if (M.phase === 'bowler') body = M.role === 'bowl' ? this.bowlerPick(M) : `<div class="mwait">⏳ ${M.bowl} is choosing the bowler and setting the field…</div>`;
-    else if (M.phase === 'bowl') body = M.role === 'bowl' ? this.deliverPick(M) : `<div class="mwait">⚾ ${esc(M.bowlerNow ? M.bowlerNow.name : M.bowl)} is running in…${M.role === 'bat' ? ' get ready!' : ''}</div><div class="mfieldbox">${this.fieldSvg(M.field)}</div>`;
-    else if (M.phase === 'bat') body = M.role === 'bat' ? this.shotPick(M) : `<div class="mwait">🏏 ${esc(M.striker.name)} is choosing a shot…</div><div class="mrow2">${M.delivery ? this.pitchMap(M.delivery, true) : ''}<div class="mfieldbox">${this.fieldSvg(M.field)}</div></div>`;
+    else if (M.phase === 'bowl') body = M.role === 'bowl' ? this.deliverPick(M) : `<div class="mwait">⚾ ${esc(M.bowlerNow ? M.bowlerNow.name : M.bowl)} is running in…${M.role === 'bat' ? ' get ready!' : ''}</div>`;
+    else if (M.phase === 'bat') body = M.role === 'bat' ? this.shotPick(M) : `<div class="mwait">🏏 ${esc(M.striker.name)} is choosing a shot…</div>`;
     else if (M.phase === 'reveal') body = this.revealHtml(M);
     else if (M.phase === 'break') body = `<div class="mwait">☕ Innings break - ${M.innings[0].team} made ${M.innings[0].total}/${M.innings[0].wkts}. The chase starts shortly…</div>`;
     else if (M.phase === 'done' && M.result) body = `<div class="mres">🏆 <b>${M.result.winner}</b> won by ${M.result.margin}${M.result.superOver ? `<div class="mut" style="font-size:13px">${esc(M.result.superOver.note)}</div>` : ''}</div>`;
+    const scene = `<div id="mSwipe" class="mscene ${cls}">${Scene.html(M, sc)}<div class="sw-tip" style="display:none"></div></div>`;
     const strip = M.striker ? `<div class="mplayers"><div><span class="mut">🏏 on strike</span><b>${esc(M.striker.name)}</b> ${M.striker.r} <small>(${M.striker.b})</small></div><div><span class="mut">non-striker</span>${esc(M.non.name)} ${M.non.r} <small>(${M.non.b})</small></div><div><span class="mut">⚾ bowling</span>${M.bowlerNow ? `<b>${esc(M.bowlerNow.name)}</b> ${Math.floor(M.bowlerNow.b / 6)}.${M.bowlerNow.b % 6}-${M.bowlerNow.r}-${M.bowlerNow.w}` : '-'}</div></div><div class="mover"><span class="mut">This over</span>${(M.thisOver || []).map(x => `<i class="ob ob-${x}">${x === 'wd' ? 'Wd' : x === 'nb' ? 'Nb' : x}</i>`).join('') || '<span class="mut">-</span>'}</div>` : '';
     const card = M.batters ? `<details class="mcard"><summary>📋 Scorecard</summary><table class="tbl">${M.batters.map(b => `<tr><td>${b.on === 2 ? '🏏 ' : ''}<b>${esc(b.name)}</b>${b.out ? ' <span class="mut">out</span>' : b.on ? '*' : ''}</td><td class="r">${b.r}</td><td class="r mut">${b.b}b · ${b.f}×4 · ${b.s}×6</td></tr>`).join('')}</table><table class="tbl" style="margin-top:6px">${M.bowlers.map(b => `<tr><td><b>${esc(b.name)}</b></td><td class="r">${Math.floor(b.b / 6)}.${b.b % 6}-${b.r}-${b.w}</td></tr>`).join('')}</table></details>` : '';
     const log = `<div class="mlog">${(M.log || []).slice().reverse().map(l => `<div class="ml ml-${l.k || ''}"><span class="mut">${l.at || ''}</span> ${esc(l.txt)}</div>`).join('')}</div>`;
     const who = M.role === 'watch' ? '<span class="chip">👀 You are watching</span>' : `<span class="chip good">🎮 You are ${M.role === 'bat' ? 'BATTING' : M.role === 'bowl' ? 'BOWLING' : 'the toss winner'}</span>`;
-    return `<div class="card mmatch" style="--p:${M.bat ? TM[M.bat].primary : '#f5c542'}"><div class="row sp wrap"><b>Match ${M.no}</b>${who}</div>${head}${strip}<div class="mtimer"><i id="mBar"></i><span id="mSec"></span></div><div class="mbody">${body}</div>${card}${log}</div>`;
+    return `<div class="card mmatch" style="--p:${M.bat ? TM[M.bat].primary : '#f5c542'}"><div class="row sp wrap"><b>Match ${M.no}</b>${who}</div>${head}${strip}<div class="mtimer"><i id="mBar"></i><span id="mSec"></span></div>${scene}<div class="mbody">${body}</div>${card}${log}</div>`;
   },
   bowlerPick(M) {
     const f = this.fieldDraft || (this.fieldDraft = { inner: M.field.inner.slice(), deep: M.field.deep.slice(), name: M.field.name }), deep = f.deep.reduce((a, b) => a + b, 0), tot = deep + f.inner.reduce((a, b) => a + b, 0), max = M.powerplay ? 2 : 5, valid = tot === 9 && deep <= max;
     return `<div class="mturn">⚾ Over ${M.over + 1}: set your field and pick the bowler</div>
-      <div class="mrow2"><div class="mfieldbox">${this.fieldSvg(f)}<div class="mleg"><i style="background:#ff5d73"></i> inside the circle <i style="background:#ffd75e"></i> on the boundary</div></div>
+      <div class="mleg" style="text-align:center"><i style="background:#ff5d73"></i> inside the circle <i style="background:#ffd75e"></i> on the boundary - the ground above shows your field live</div>
       <div><div class="row wrap" style="gap:6px;margin-bottom:6px">${['attacking', 'balanced', 'defensive'].map(n => `<button class="btn sm" data-preset="${n}">${({ attacking: '🔥 Attacking', balanced: '⚖️ Balanced', defensive: '🛡 Defensive' })[n]}</button>`).join('')}<span class="chip ${valid ? 'good' : 'bad'}">${tot}/9 fielders · ${deep}/${max} deep ${M.powerplay ? '(powerplay)' : ''}</span></div>
-      <table class="tbl mfed">${M_SECT.map((n, i) => `<tr><td>${n}</td><td><span class="ctr"><button data-fi="${i}:-1">−</button><b style="color:#ff98a5">${f.inner[i]}</b><button data-fi="${i}:1">+</button></span> in</td><td><span class="ctr"><button data-fd="${i}:-1">−</button><b style="color:#ffd75e">${f.deep[i]}</b><button data-fd="${i}:1">+</button></span> deep</td></tr>`).join('')}</table></div></div>
+      <table class="tbl mfed">${M_SECT.map((n, i) => `<tr><td>${n}</td><td><span class="ctr"><button data-fi="${i}:-1">−</button><b style="color:#ff98a5">${f.inner[i]}</b><button data-fi="${i}:1">+</button></span> in</td><td><span class="ctr"><button data-fd="${i}:-1">−</button><b style="color:#ffd75e">${f.deep[i]}</b><button data-fd="${i}:1">+</button></span> deep</td></tr>`).join('')}</table></div>
       <div class="mut" style="margin:8px 0 4px">Now tap a bowler (max ${M.maxOv} overs each, not two in a row):</div><div class="mbowl">${(M.bowlerOptions || []).map(o => `<button class="mbo" data-bowler="${o.i}" ${o.ok && valid ? '' : 'disabled'}><b>${esc(o.name)}</b><small>${o.role === 'BOWL' ? (o.pace ? 'pace' : o.spin ? 'spin' : 'bowler') : 'all-rounder'} · ${Math.floor(o.balls / 6)}.${o.balls % 6}-${o.runs}-${o.wkts}</small>${o.ok ? '' : `<em>${esc(o.why)}</em>`}</button>`).join('')}</div>`;
   },
   deliverPick(M) {
     const s = this.sel, spin = M.bowlerNow && M.bowlerNow.spin, vars = [['quick', spin ? '⚡ Fast & flat' : '⚡ Quick', 'Harder to hit, may stray'], ['normal', spin ? '🎯 Stock' : '🎯 Normal', 'Standard delivery'], ['slower', spin ? '🌙 Flighted' : '🐢 Slower ball', 'Fools big hitters']];
-    return `<div class="mturn">⚾ ${esc(M.bowlerNow ? M.bowlerNow.name : '')}: where do you pitch it?</div><div class="mrow2">${this.pitchMap(s)}<div class="mfieldbox">${this.fieldSvg(M.field)}</div></div>
+    return `<div class="mturn">⚾ ${esc(M.bowlerNow ? M.bowlerNow.name : '')}: touch the pitch where you want the ball to land</div>
       <div class="mbtns" style="margin-top:8px">${vars.map(([k, n, d]) => `<button class="mb ${s.var === k ? 'on' : ''}" data-var="${k}"><b>${n}</b><small>${d}</small></button>`).join('')}</div>
-      <button class="btn gold mgo" id="mBowl" ${s.length && s.line ? '' : 'disabled'}>${s.length && s.line ? `🎯 Bowl: ${s.length} · ${s.line} · ${s.var || 'normal'}` : 'Drag your finger on the pitch to aim'}</button>
+      <button class="btn gold mgo" id="mBowl" ${s.length && s.line ? '' : 'disabled'}>${s.length && s.line ? `🎯 Bowl: ${s.length} · ${s.line} · ${s.var || 'normal'}` : 'Touch or drag on the pitch to aim'}</button>
       <div class="mut mhint">Tip: yorkers at the death, short balls to pullers, wide balls tempt the cut - but a loose ball is easy to hit.</div>`;
   },
   shotPick(M) {
-    const s = this.sel, d = M.delivery || {}, allowed = s.shot ? M_DIRS[s.shot] : [];
-    const L = (M_LENGTHS.find(x => x[0] === d.length) || [])[1], N = (M_LINES.find(x => x[0] === d.line) || [])[1];
-    return `<div class="mturn">🏏 ${esc(M.striker.name)}: ${esc(M.bowlerNow ? M.bowlerNow.name : '')} bowls <b>${L}</b> on the <b>${N}</b> line. Swipe to play!</div>
-      <div class="mrow2">${this.pitchMap(d, true)}<div class="mfieldbox"><div id="mSwipe" class="mswipe">${this.fieldSvg(M.field, { allowed, dir: s.dir })}<svg class="sw-ov"><line class="sw-line" stroke-width="6" stroke-linecap="round" style="display:none"/></svg><div class="sw-tip" style="display:none"></div></div><div class="mleg">👆 <b>Swipe on the field</b>: direction = where, length = power. Or pick shot + area below.</div></div></div>
+    const s = this.sel, d = M.delivery || {}; const L = (M_LENGTHS.find(x => x[0] === d.length) || [])[1], N = (M_LINES.find(x => x[0] === d.line) || [])[1];
+    return `<div class="mturn">🏏 ${esc(M.striker.name)}: ${esc(M.bowlerNow ? M.bowlerNow.name : '')} bowls <b>${L}</b> on the <b>${N}</b> line (red dot). Swipe to play!</div>
+      <div class="mleg" style="text-align:center">👆 <b>Swipe on the ground</b>: direction = where, length = power. Or pick a shot + power below, tap the ground, then play.</div>
       <div class="mshots">${Object.entries(M_SHOTS).map(([k, [i, n, h, w]]) => `<button class="msh ${s.shot === k ? 'on' : ''}" data-shot="${k}"><span>${i}</span><b>${n}</b><small>${h}</small></button>`).join('')}</div>
       <div class="mbtns" style="margin-top:8px">${M_POWER.map(([k, n, h]) => `<button class="mb ${s.power === k ? 'on' : ''}" data-power="${k}"><b>${n}</b><small>${h}</small></button>`).join('')}</div>
       <button class="btn gold mgo" id="mPlayShot" ${s.shot && s.dir !== undefined && s.power ? '' : 'disabled'}>${s.shot && s.dir !== undefined && s.power ? `🏏 ${M_SHOTS[s.shot][1]} to ${M_SECT[s.dir]} (${s.power})` : 'Choose shot, area and power'}</button>${M.freeHit ? '<div class="chip bad" style="margin-top:6px">FREE HIT - you cannot be out (except run out)!</div>' : ''}`;
@@ -99,7 +102,7 @@ const Manual = {
   revealHtml(M) {
     const r = M.last; if (!r) return ''; const big = ({ 6: 'SIX!', 4: 'FOUR!', W: 'OUT!', wd: 'WIDE', nb: 'NO BALL' })[r.k] || (r.k === '0' ? 'DOT' : r.k + (r.k === '1' ? ' RUN' : ' RUNS'));
     const L = (M_LENGTHS.find(x => x[0] === r.del.length) || [])[1], N = (M_LINES.find(x => x[0] === r.del.line) || [])[1];
-    return `<div class="mreveal r-${r.k}"><div class="rbig">${big}</div><div>${esc(r.txt)}</div><div class="mut" style="font-size:12.5px;margin-top:4px">⚾ ${esc(r.bowler)}: ${L} on ${N}, ${r.del.var} · 🏏 ${esc(r.bat)}: ${M_SHOTS[r.play.shot][1]} to ${M_SECT[r.play.dir]} (${r.play.power})${r.fh ? ' · free hit' : ''}</div></div><div class="mfieldbox" style="margin-top:8px">${this.fieldSvg(M.field, { dir: r.play.dir })}</div>`;
+    return `<div class="mreveal r-${r.k}"><div class="rbig">${big}</div><div>${esc(r.txt)}</div><div class="mut" style="font-size:12.5px;margin-top:4px">⚾ ${esc(r.bowler)}: ${L} on ${N}, ${r.del.var} · 🏏 ${esc(r.bat)}: ${M_SHOTS[r.play.shot][1]} to ${M_SECT[r.play.dir]} (${r.play.power})${r.fh ? ' · free hit' : ''}</div></div>`;
   },
   // the best shot for this ball, aimed at this area, hit this hard (used when you swipe without choosing a shot)
   autoShot(dir, d, power) {
@@ -107,18 +110,22 @@ const Manual = {
   },
   // touch: swipe on the field to play the shot - the direction of the swipe is where it goes, the length is how hard
   swipe(M) {
-    const box = $('#mSwipe'); if (!box) return; const svg = box.querySelector('.mfield-svg'), ln = box.querySelector('.sw-line'), tip = box.querySelector('.sw-tip'); let st = null;
-    const info = (e) => { const r = svg.getBoundingClientRect(), R = r.width / 2, dx = e.clientX - st.x, dy = e.clientY - st.y, len = Math.hypot(dx, dy); let a = Math.atan2(dx, -dy) * 180 / Math.PI; if (a < 0) a += 360; let dir = 0, bd = 999; M_ANG.forEach((c, i) => { let d = Math.abs(a - c); d = Math.min(d, 360 - d); if (d < bd) { bd = d; dir = i; } });
-      const f = len / R, power = f < 0.35 ? 'safe' : f < 0.7 ? 'normal' : 'power', shot = this.sel.shot && M_DIRS[this.sel.shot].includes(dir) ? this.sel.shot : this.autoShot(dir, M.delivery || {}, power); return { dx, dy, len, dir, power, shot }; };
-    box.onpointerdown = (e) => { if (e.button > 0) return; const r = box.getBoundingClientRect(); st = { x: e.clientX, y: e.clientY, ox: e.clientX - r.left, oy: e.clientY - r.top }; try { box.setPointerCapture(e.pointerId); } catch { /* ignore */ } };
-    box.onpointermove = (e) => { if (!st) return; const i = info(e); if (i.len < 12) { ln.style.display = 'none'; tip.style.display = 'none'; return; } const r = box.getBoundingClientRect(); ln.style.display = ''; ln.setAttribute('x1', st.ox); ln.setAttribute('y1', st.oy); ln.setAttribute('x2', e.clientX - r.left); ln.setAttribute('y2', e.clientY - r.top); ln.setAttribute('stroke', i.power === 'power' ? '#ff5d73' : i.power === 'normal' ? '#f5c542' : '#7be0a5'); tip.style.display = ''; tip.textContent = `${M_SHOTS[i.shot][1]} → ${M_SECT[i.dir]} · ${i.power}`; };
-    const end = (e, cancel) => { if (!st) return; const i = info(e), s0 = st; st = null; ln.style.display = 'none'; tip.style.display = 'none'; if (cancel || i.len < 14) return; Sound.init(); App.send({ t: 'mact', a: { k: 'play', shot: i.shot, dir: i.dir, power: i.power } }); };
+    const box = $('#mSwipe'); if (!box || !box.classList.contains('swipe')) return; const svg = box.querySelector('#scene'), ln = svg.querySelector('.sw-line'), tip = box.querySelector('.sw-tip'); let st = null;
+    const vb = (e) => { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * Scene.VW, y: (e.clientY - r.top) / r.height * Scene.VH }; };
+    const info = (e) => { const p = vb(e), dx = p.x - st.x, dy = p.y - st.y, len = Math.hypot(dx, dy), dir = Scene.sectorOf(dx, dy), f = len / Scene.R.x, power = f < 0.3 ? 'safe' : f < 0.6 ? 'normal' : 'power'; const shot = this.sel.shot && M_DIRS[this.sel.shot].includes(dir) ? this.sel.shot : this.autoShot(dir, M.delivery || {}, power); return { p, len, dir, power, shot }; };
+    box.onpointerdown = (e) => { if (e.button > 0) return; st = vb(e); try { box.setPointerCapture(e.pointerId); } catch { /* ignore */ } };
+    box.onpointermove = (e) => { if (!st) return; const i = info(e); if (i.len < 8) { ln.style.display = 'none'; tip.style.display = 'none'; return; } ln.style.display = ''; ln.setAttribute('x1', st.x); ln.setAttribute('y1', st.y); ln.setAttribute('x2', i.p.x); ln.setAttribute('y2', i.p.y); ln.setAttribute('stroke', i.power === 'power' ? '#ff5d73' : i.power === 'normal' ? '#f5c542' : '#7be0a5'); tip.style.display = ''; tip.textContent = `${M_SHOTS[i.shot][1]} → ${M_SECT[i.dir]} · ${i.power}`; };
+    const end = (e, cancel) => { if (!st) return; const i = info(e); st = null; ln.style.display = 'none'; tip.style.display = 'none'; if (cancel) return;
+      if (i.len < 9) { // a tap: aim at that part of the ground, then press play
+        const p = i.p, dir = Scene.sectorOf(p.x - Scene.BAT.x, p.y - Scene.BAT.y), shot = this.sel.shot && M_DIRS[this.sel.shot].includes(dir) ? this.sel.shot : this.autoShot(dir, M.delivery || {}, this.sel.power || 'normal'); this.sel.shot = shot; this.sel.dir = dir; this.sel.power = this.sel.power || 'normal'; this.lastKey = ''; this.update(); return; }
+      Sound.init(); App.send({ t: 'mact', a: { k: 'play', shot: i.shot, dir: i.dir, power: i.power } }); };
     box.onpointerup = (e) => end(e, false); box.onpointercancel = (e) => end(e, true);
   },
   // touch: drag a finger over the pitch to aim where the ball lands
   pitchDrag() {
-    const pm = $('.pmap:not(.fixed)'); if (!pm) return; let down = false, moved = false; const pick = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest('[data-cell]'); if (!c) return; const [l, n] = c.dataset.cell.split(':'); this.sel.length = l; this.sel.line = n; this.sel.var = this.sel.var || 'normal'; $$('.pm-c', pm).forEach(x => x.classList.toggle('on', x === c)); };
-    pm.onpointerdown = (e) => { down = true; moved = false; pick(e); try { pm.setPointerCapture(e.pointerId); } catch { /* ignore */ } }; pm.onpointermove = (e) => { if (down) { moved = true; pick(e); } }; pm.onpointerup = () => { if (down) { down = false; this.lastKey = ''; this.update(); } }; pm.onpointercancel = () => { down = false; };
+    const box = $('#mSwipe'); if (!box || !box.classList.contains('pick')) return; let down = false;
+    const pick = (e) => { const el = document.elementFromPoint(e.clientX, e.clientY), c = el && el.closest && el.closest('[data-cell]'); if (!c) return; const [l, n] = c.dataset.cell.split(':'); this.sel.length = l; this.sel.line = n; this.sel.var = this.sel.var || 'normal'; $$('.scell', box).forEach(x => x.classList.toggle('on', x === c)); };
+    box.onpointerdown = (e) => { down = true; pick(e); try { box.setPointerCapture(e.pointerId); } catch { /* ignore */ } }; box.onpointermove = (e) => { if (down) pick(e); }; box.onpointerup = () => { if (down) { down = false; this.lastKey = ''; this.update(); } }; box.onpointercancel = () => { down = false; };
   },
   bindMatch(M) {
     this.swipe(M); this.pitchDrag();
@@ -130,15 +137,15 @@ const Manual = {
     $$('[data-preset]').forEach(b => b.onclick = () => { const p = M_PRESETS[b.dataset.preset]; f.inner = p.inner.slice(); f.deep = p.deep.slice(); f.name = b.dataset.preset; let deep = f.deep.reduce((a, c) => a + c, 0); const max = M.powerplay ? 2 : 5; for (let s = 0; deep > max && s < 80; s++) { const i = s % 8; if (f.deep[i] > 0) { f.deep[i]--; f.inner[i]++; deep--; } } redo(); });
     $$('[data-bowler]').forEach(b => b.onclick = () => App.send({ t: 'mact', a: { k: 'bowler', i: +b.dataset.bowler, field: { inner: f.inner, deep: f.deep, name: f.name || 'custom' } } }));
     // delivery
-    $$('[data-cell]').forEach(b => b.onclick = () => { const [l, n] = b.dataset.cell.split(':'); this.sel.length = l; this.sel.line = n; this.sel.var = this.sel.var || 'normal'; redo(); }); $$('[data-var]').forEach(b => b.onclick = () => { this.sel.var = b.dataset.var; redo(); });
+    $$('[data-var]').forEach(b => b.onclick = () => { this.sel.var = b.dataset.var; redo(); });
     const bw = $('#mBowl'); if (bw) bw.onclick = () => { Sound.init(); App.send({ t: 'mact', a: { k: 'deliver', length: this.sel.length, line: this.sel.line, var: this.sel.var || 'normal' } }); };
     // shot
     $$('[data-shot]').forEach(b => b.onclick = () => { const k = b.dataset.shot; this.sel.shot = k; if (!M_DIRS[k].includes(this.sel.dir)) this.sel.dir = undefined; this.sel.power = this.sel.power || 'normal'; redo(); });
-    $$('.mfield-svg [data-dir]').forEach(w => w.onclick = () => { const d = +w.dataset.dir; if (this.sel.shot && M_DIRS[this.sel.shot].includes(d)) { this.sel.dir = d; redo(); } else toast(this.sel.shot ? `${M_SHOTS[this.sel.shot][1]} cannot go there` : 'Pick a shot first', 'warn'); });
     $$('[data-power]').forEach(b => b.onclick = () => { this.sel.power = b.dataset.power; redo(); });
     const ps = $('#mPlayShot'); if (ps) ps.onclick = () => { Sound.init(); App.send({ t: 'mact', a: { k: 'play', shot: this.sel.shot, dir: this.sel.dir, power: this.sel.power } }); };
   },
   effects(M) {
+    if (M.phase === 'reveal') setTimeout(() => Scene.play(M), 30);
     if (M.phase !== 'reveal' || !M.last) { if (M.phase === 'done' && this.seen !== 'done' + M.no) { this.seen = 'done' + M.no; Sound.fx.celebrate(); } return; }
     const k = M.last.over + ':' + M.last.ball + ':' + M.last.runs + ':' + M.last.wkts + ':' + M.k; if (k === this.seen) return; this.seen = k; const r = M.last.k;
     if (r === '6') Sound.fx.cheer(); else if (r === '4') Sound.fx.clap(); else if (r === 'W') Sound.fx.drum(); else if (r === 'wd' || r === 'nb') Sound.fx.pop(); else Sound.fx.bid();

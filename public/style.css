@@ -421,3 +421,9 @@ body.shake{animation:shk .5s}@keyframes shk{20%{transform:translate(-6px,3px)}40
 .mswipe{position:relative;touch-action:none;user-select:none;-webkit-user-select:none;max-width:420px;margin:0 auto;cursor:crosshair}.sw-ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.sw-tip{position:absolute;left:50%;top:6px;transform:translateX(-50%);background:#000c;color:#fff;font:800 12px Arial;border-radius:99px;padding:4px 12px;white-space:nowrap;pointer-events:none}
 .pmap:not(.fixed){touch-action:none;user-select:none;-webkit-user-select:none}.pmap .pm-c{touch-action:none}
 @media(max-width:700px){.mswipe,.mfield-svg{max-width:100%}.pm-c{height:46px}.pmap{max-width:100%}.mgo{position:sticky;bottom:8px;z-index:4}}
+/* cricket ground scene */
+.mscene{position:relative;max-width:460px;margin:10px auto;border-radius:18px;overflow:hidden;border:2px solid #ffffff22;box-shadow:0 10px 30px #000a;user-select:none;-webkit-user-select:none}.mscene.pick,.mscene.swipe{touch-action:none;cursor:crosshair;border-color:var(--gold)}
+.scene-svg{display:block;width:100%;height:auto}.scell{fill:#ffffff10;stroke:#ffffff55;stroke-width:.8;cursor:pointer}.scell:hover{fill:#ffffff40}.scell.on{fill:#e3242b88;stroke:#fff;stroke-width:1.6}
+.scene-pop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:900 clamp(40px,12vw,72px) 'Arial Black';color:#fff;text-shadow:0 4px 0 #000a,0 0 30px #000;animation:spop 1.5s ease-out forwards;pointer-events:none}.scene-pop.p-6{color:#2ecc71}.scene-pop.p-4{color:#4da3ff}.scene-pop.p-W{color:#ff5d73}
+@keyframes spop{0%{opacity:0;transform:translate(-50%,-30%) scale(.3)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}30%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%) scale(1)}}
+.mscene .sw-tip{top:8px}
