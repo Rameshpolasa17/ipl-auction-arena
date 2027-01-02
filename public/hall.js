@@ -31,7 +31,7 @@ const Hall = {
   build(root) {
     root.innerHTML = `<div class="auction"><div class="main">
       <div class="topbar"><b style="font-family:Arial Black">IPL AUCTION ARENA</b><span class="code" id="tCode"></span><span class="chip" id="tProg"></span><span class="chip" id="tPhase"></span><span id="tUnoff"></span><div class="grow"></div>
-        <button class="btn sm" id="bSnd" title="Sound effects">🔊</button><button class="btn sm" id="bMus" title="Music">🎵</button><span class="hostbar" id="hostbar"></span><button class="btn sm sheetbtn" id="bSheet">☰ Panels</button></div>
+        <button class="btn sm gold" id="bHub" title="Trade, retentions, playing XI, trophy room and more">🧰 Tools<i class="hdot hidden"></i></button><button class="btn sm" id="bSnd" title="Sound effects">🔊</button><button class="btn sm" id="bMus" title="Music">🎵</button><span class="hostbar" id="hostbar"></span><button class="btn sm sheetbtn" id="bSheet">☰ Panels</button></div>
       <div class="hall" id="hall"><div class="crowd"></div><div class="srow" id="rowTop"></div>
         <div class="stage"><div class="auct" id="auct">${Art.auctioneer()}<div class="say" id="say">Welcome to the auction</div></div><div class="led" id="led"><div id="ledInfo"></div><div class="ticker" id="ticker"></div></div></div>
         <div class="srow" id="rowBot"></div><div class="flashbang" id="flash"></div></div>
@@ -45,7 +45,7 @@ const Hall = {
     top.forEach(t => $('#rowTop').appendChild(mk2(t))); bot.forEach(t => $('#rowBot').appendChild(mk2(t)));
     $$('#tabs button').forEach(b => b.onclick = () => { this.tab = b.dataset.tab; this.paneKey = ''; $('#side').classList.add('open'); this.panel(); });
     $('#bSheet').onclick = () => { $('#side').classList.toggle('open'); this.paneKey = ''; this.panel(); };
-    $('#bSnd').onclick = () => { Sound.setEnabled(!Sound.enabled); this.snd(); }; $('#bMus').onclick = () => { Sound.setMusic(!Sound.music); this.snd(); };
+    $('#bHub').onclick = () => Hub.open(); $('#bSnd').onclick = () => { Sound.setEnabled(!Sound.enabled); this.snd(); }; $('#bMus').onclick = () => { Sound.setMusic(!Sound.music); this.snd(); };
     $('#bidBtn').onclick = () => this.bid(); $('#passBtn').onclick = () => App.send({ t: 'pass' }); $('#autoBtn').onclick = () => this.autoPop(); $('#bluffBtn').onclick = () => App.send({ t: 'bluff' });
     $('#hall').onclick = (e) => { if (window.innerWidth <= 1000) $('#side').classList.remove('open'); };
     document.onkeydown = (e) => { if (App.view !== 'auction' || /INPUT|SELECT|TEXTAREA/.test((e.target || {}).tagName || '')) return; if (e.code === 'Space' || e.key === 'b') { e.preventDefault(); this.bid(); } };

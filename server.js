@@ -180,7 +180,7 @@ function handle(ws, c, m) {
     case 'mute': e = room.mute(mid, m.memberId, !!m.on); break;
     case 'react': case 'sfx': {
       const now = Date.now(); if (!me) return; if (room.muted[mid]) return err(ws, 'The host has muted you');
-      const lim = m.t === 'sfx' ? 2500 : 120; if (me._lastReact && now - me._lastReact[m.t] < lim) return; me._lastReact = me._lastReact || {}; me._lastReact[m.t] = now;
+      const lim = m.t === 'sfx' ? 900 : 120; if (me._lastReact && now - me._lastReact[m.t] < lim) return; me._lastReact = me._lastReact || {}; me._lastReact[m.t] = now;
       const payload = { t: 'react', from: mid, name: me.name, teamId: me.teamId || null };
       if (m.t === 'sfx') { if (!SFX.has(m.kind)) return; payload.sfx = m.kind; } else { if (!EMOJI.has(m.emoji)) return; payload.emoji = m.emoji; if (m.target && room.teams[m.target]) payload.target = m.target; }
       for (const [w, x] of conns) if (x.room === room.code) out(w, payload); return;

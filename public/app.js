@@ -70,10 +70,10 @@ function route(events) {
   if (s.phase === 'lobby') { App.tour = null; App.showTourney = false; App.tourAsked = false; App.wantTourney = false; }
   if (s.hasTournament && !App.tour && !App.tourAsked) { App.tourAsked = true; App.send({ t: 'getTournament' }); }
   if (App.view !== want) { App.view = want; if (want === 'auction') Hall.reset(); buildView(); }
-  if (typeof Chat !== 'undefined') Chat.sync();
+  if (typeof Chat !== 'undefined') Chat.sync(); if (typeof Hub !== 'undefined') Hub.sync();
   if (want === 'lobby') Lobby.update(); else if (want === 'auction') Hall.update(events); else if (want === 'tourney') Tourney.update(events); else Results.update(events);
 }
-function render() { App.view = null; if (App.s) return route([]); App.view = 'home'; buildView(); if (typeof Chat !== 'undefined') Chat.sync(); }
+function render() { App.view = null; if (App.s) return route([]); App.view = 'home'; buildView(); if (typeof Chat !== 'undefined') Chat.sync(); if (typeof Hub !== 'undefined') Hub.sync(); }
 function buildView() {
   const v = App.view, root = $('#app'); document.body.style.removeProperty('--p');
   if (v === 'home') Home.build(root); else if (v === 'lobby') Lobby.build(root); else if (v === 'auction') Hall.build(root); else if (v === 'results') Results.build(root); else if (v === 'tourney') Tourney.build(root);
